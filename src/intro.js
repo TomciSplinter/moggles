@@ -2,65 +2,98 @@ import * as THREE from 'three';
 import { makeSky, makeChecker, canvasTex, blob, ease, seg } from './fx.js';
 import { StakeScreen, UI } from './screen.js';
 import { Don } from './character.js';
+import { sstep } from './tl.js';
 
 const lam = (o) => new THREE.MeshLambertMaterial(o);
 
 export const TL = {
   type0: 0.9, perKey: 0.16, cursor0: 2.0, cursor1: 2.6, click: 2.68, flash: 2.78,
-  emerge0: 2.95, emerge1: 3.7, pull0: 3.55, pull1: 4.6, jump0: 4.55, land: 5.4, seated: 5.75, dive: 1.75,
+  emerge0: 2.95, emerge1: 3.7, pull0: 3.55, pull1: 5.0, jump0: 4.55, land: 5.4, seated: 5.75, dive: 1.75,
 };
+export const SEATED_SCALE = 1.25;
+
+function woodTex(base = '#b8743a', dark = 'rgba(90,45,15,', w = 256, h = 256) {
+  return canvasTex(w, h, (g) => {
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 70; i++) {
+      g.strokeStyle = `${dark}${0.12 + Math.random() * 0.28})`; g.lineWidth = 1 + Math.random() * 3;
+      g.beginPath(); const y = Math.random() * h; g.moveTo(0, y); g.bezierCurveTo(w * 0.3, y + Math.random() * 12 - 6, w * 0.66, y + Math.random() * 12 - 6, w, y); g.stroke();
+    }
+    for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(255,220,170,${Math.random() * 0.05})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 1); }
+  }, { repeat: true });
+}
 
 export function buildIntro(A, brand, ticker) {
   const T = A.tex;
   const scene = new THREE.Scene();
-  const FOG = 0x9b78c8;
+  const FOG = 0xc9a2ee;
   scene.background = new THREE.Color(FOG);
-  scene.add(makeSky(T.sky_void, FOG, { repeat: 2, bright: 1.0 }));
-  const floor = makeChecker({ tile: 1.0, fog: FOG, near: 6, far: 55, a: 0.015, b: 0.82 });
+  scene.add(makeSky(T.sky_void, FOG, { repeat: 2, bright: 1.05 }));
+  const floor = makeChecker({ tile: 0.55, fog: FOG, near: 7, far: 48, a: 0.02, b: 0.9 });
   scene.add(floor);
-  scene.add(new THREE.HemisphereLight(0xe8d8ff, 0x3a2a55, 1.6));
-  const key = new THREE.DirectionalLight(0xfff0e0, 1.7); key.position.set(4, 7, 3); scene.add(key);
+  scene.add(new THREE.HemisphereLight(0xf2e6ff, 0x4a3666, 1.55));
+  const key = new THREE.DirectionalLight(0xfff0e0, 1.8); key.position.set(3, 7, 4); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xc8a8ff, 0.8); rim.position.set(-4, 3, -5); scene.add(rim);
 
-  /* desk + chair */
-  const woodT = canvasTex(256, 256, (g) => {
-    g.fillStyle = '#7b4a26'; g.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 60; i++) { g.strokeStyle = `rgba(${40 + Math.random() * 30},${20 + Math.random() * 15},8,${0.25 + Math.random() * 0.3})`; g.lineWidth = 1 + Math.random() * 3; g.beginPath(); const y = Math.random() * 256; g.moveTo(0, y); g.bezierCurveTo(80, y + Math.random() * 12 - 6, 170, y + Math.random() * 12 - 6, 256, y); g.stroke(); }
-  }, { repeat: true });
-  const wood = lam({ map: woodT });
+  /* small honey-wood school desk + slat chair, like the tape */
+  const wood = lam({ map: woodTex() });
+  const woodD = lam({ map: woodTex('#9c5a2a', 'rgba(70,30,8,') });
+  const DW = 1.12, DD = 0.64, DH = 0.74;
   const desk = new THREE.Group();
-  const top = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.06, 0.75), wood); top.position.y = 0.75; desk.add(top);
-  for (const [x, z] of [[-0.7, -0.33], [0.7, -0.33], [-0.7, 0.33], [0.7, 0.33]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.75, 0.06), wood); l.position.set(x, 0.375, z); desk.add(l); }
-  const drawer = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.22, 0.68), wood); drawer.position.set(0.48, 0.6, 0); desk.add(drawer);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(DW, 0.045, DD), wood); top.position.y = DH - 0.022; desk.add(top);
+  const apron = new THREE.Mesh(new THREE.BoxGeometry(DW - 0.1, 0.09, DD - 0.1), woodD); apron.position.y = DH - 0.09; desk.add(apron);
+  for (const [x, z] of [[-DW / 2 + 0.05, -DD / 2 + 0.05], [DW / 2 - 0.05, -DD / 2 + 0.05], [-DW / 2 + 0.05, DD / 2 - 0.05], [DW / 2 - 0.05, DD / 2 - 0.05]]) {
+    const l = new THREE.Mesh(new THREE.BoxGeometry(0.05, DH - 0.05, 0.05), woodD); l.position.set(x, (DH - 0.05) / 2, z); desk.add(l);
+  }
   scene.add(desk);
-  const chair = new THREE.Group();
-  const seatM = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.44), wood); seatM.position.y = 0.46; chair.add(seatM);
-  const back = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.5, 0.04), wood); back.position.set(0, 0.74, 0.21); chair.add(back);
-  for (const [x, z] of [[-0.2, -0.19], [0.2, -0.19], [-0.2, 0.19], [0.2, 0.19]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.46, 0.04), wood); l.position.set(x, 0.23, z); chair.add(l); }
-  chair.position.set(-0.05, 0, 0.6); chair.rotation.y = 0; scene.add(chair);
-  const sh1 = blob(A.blobTex, 2.2, 1.4); sh1.position.y = 0.01; scene.add(sh1);
+  const sh1 = blob(A.blobTex, 2.0, 1.4); sh1.position.set(0, 0.01, 0.3); scene.add(sh1);
 
-  /* CRT */
-  const beige = lam({ color: 0xbfb294 });
+  /* beige PC: desktop case + CRT + keyboard */
+  const beige = lam({ color: 0xcdbf9e });
+  const beigeD = lam({ color: 0xa99c7c });
+  const pc = new THREE.Group();
+  const caseM = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.12, 0.42), beige); caseM.position.y = 0.06; pc.add(caseM);
+  const slot = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.012, 0.005), lam({ color: 0x2a2a2a })); slot.position.set(0.12, 0.07, 0.211); pc.add(slot);
+  const slot2 = slot.clone(); slot2.position.y = 0.04; pc.add(slot2);
+  const pled = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.01, 0.005), new THREE.MeshBasicMaterial({ color: 0xff5a3a })); pled.position.set(-0.2, 0.06, 0.211); pc.add(pled);
+  pc.position.set(0, DH, -0.12);
+  scene.add(pc);
   const crt = new THREE.Group();
-  const bodyG = new THREE.BoxGeometry(0.5, 0.44, 0.46, 1, 1, 1);
-  { const p = bodyG.attributes.position; for (let i = 0; i < p.count; i++) if (p.getZ(i) < 0) { p.setX(i, p.getX(i) * 0.66); p.setY(i, p.getY(i) * 0.7 - 0.02); } bodyG.computeVertexNormals(); }
+  const bodyG = new THREE.BoxGeometry(0.46, 0.4, 0.42, 1, 1, 1);
+  { const p = bodyG.attributes.position; for (let i = 0; i < p.count; i++) if (p.getZ(i) < 0) { p.setX(i, p.getX(i) * 0.68); p.setY(i, p.getY(i) * 0.72 - 0.02); } bodyG.computeVertexNormals(); }
   const body = new THREE.Mesh(bodyG, beige); crt.add(body);
-  const SW = 0.37, SH = 0.2775;
-  const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.44, 0.02), beige); bezel.position.z = 0.235; crt.add(bezel);
-  const inset = new THREE.Mesh(new THREE.PlaneGeometry(SW + 0.03, SH + 0.03), lam({ color: 0x1a1a1a })); inset.position.z = 0.2455; crt.add(inset);
+  const SW = 0.34, SH = 0.255;
+  const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.4, 0.02), beige); bezel.position.z = 0.215; crt.add(bezel);
+  const inset = new THREE.Mesh(new THREE.PlaneGeometry(SW + 0.03, SH + 0.03), lam({ color: 0x1a1a1a })); inset.position.z = 0.2255; crt.add(inset);
   const screenGeo = new THREE.PlaneGeometry(SW, SH, 24, 18);
   { const p = screenGeo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / (SW / 2), y = p.getY(i) / (SH / 2); p.setZ(i, 0.01 * (1 - x * x * 0.6) * (1 - y * y * 0.6)); } }
   const screenUI = new StakeScreen(brand, ticker);
   const screenMat = new THREE.MeshBasicMaterial({ map: screenUI.tex });
-  const screen = new THREE.Mesh(screenGeo, screenMat); screen.position.z = 0.246; crt.add(screen);
-  const led = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.012, 0.01), new THREE.MeshBasicMaterial({ color: 0x55ff77 })); led.material.color.multiplyScalar(2); led.position.set(0.2, -0.195, 0.246); crt.add(led);
-  const stand = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.04, 0.3), beige); stand.position.y = -0.24; crt.add(stand);
-  crt.position.set(0, 0.78 + 0.26, -0.12);
+  const screen = new THREE.Mesh(screenGeo, screenMat); screen.position.z = 0.226; crt.add(screen);
+  const led = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.012, 0.01), new THREE.MeshBasicMaterial({ color: 0x55ff77 })); led.material.color.multiplyScalar(2); led.position.set(0.19, -0.178, 0.226); crt.add(led);
+  crt.position.set(0, DH + 0.12 + 0.2, -0.1);
   scene.add(crt);
-  const keysT = canvasTex(256, 96, (g) => { g.fillStyle = '#cfc3a6'; g.fillRect(0, 0, 256, 96); g.fillStyle = '#efe6d0'; for (let r = 0; r < 4; r++) for (let c = 0; c < 15; c++) g.fillRect(6 + c * 16.5 + (r % 2) * 4, 8 + r * 21, 13, 16); });
-  const kb = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.025, 0.15), [beige, beige, lam({ map: keysT }), beige, beige, beige]); kb.position.set(-0.02, 0.795, 0.2); kb.rotation.x = 0.05; scene.add(kb);
-  const mouse = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.025, 0.09), beige); mouse.position.set(0.32, 0.79, 0.22); scene.add(mouse);
-  const glow = new THREE.PointLight(0x5ff5dc, 0.8, 3, 1.5); glow.position.set(0, 1.0, 0.9); scene.add(glow);
+  const keysT = canvasTex(256, 96, (g) => { g.fillStyle = '#c9bc9b'; g.fillRect(0, 0, 256, 96); g.fillStyle = '#efe6d0'; for (let r = 0; r < 4; r++) for (let c = 0; c < 15; c++) g.fillRect(6 + c * 16.5 + (r % 2) * 4, 8 + r * 21, 13, 16); });
+  const kb = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.024, 0.15), [beige, beige, lam({ map: keysT }), beige, beige, beige]); kb.position.set(0, DH + 0.012, 0.19); kb.rotation.x = 0.05; scene.add(kb);
+  const mouse = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.024, 0.09), beige); mouse.position.set(0.33, DH + 0.012, 0.2); scene.add(mouse);
+  const cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.33, DH + 0.01, 0.15), new THREE.Vector3(0.3, DH + 0.005, 0.0), new THREE.Vector3(0.2, DH + 0.005, -0.2)]), 12, 0.004, 4), beigeD); scene.add(cable);
+  const glow = new THREE.PointLight(0x5ff5dc, 0.8, 3, 1.5); glow.position.set(0, 1.15, 0.8); scene.add(glow);
+
+  /* the Don sits on this chair after the jump */
+  const S1 = SEATED_SCALE;
+  const seat = new THREE.Vector3(-0.02, 0, 0.75);
+  const chair = new THREE.Group();
+  const SY = 0.255, SWd = 0.5, SDp = 0.46;
+  const cSeat = new THREE.Mesh(new THREE.BoxGeometry(SWd, 0.045, SDp), wood); cSeat.position.y = SY; chair.add(cSeat);
+  for (const [x, z, h] of [[-0.22, -0.2, SY], [0.22, -0.2, SY], [-0.22, 0.2, 0.86], [0.22, 0.2, 0.86]]) {
+    const l = new THREE.Mesh(new THREE.BoxGeometry(0.045, h, 0.045), woodD); l.position.set(x, h / 2, z); chair.add(l);
+  }
+  for (const y of [0.48, 0.63, 0.78]) { const sl = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.07, 0.025), wood); sl.position.set(0, y, 0.205); chair.add(sl); }
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.03, 0.03), woodD); rail.position.set(0, 0.12, -0.2); chair.add(rail);
+  // backrest sits just behind his back, the seat under his hips
+  chair.position.set(seat.x, 0, seat.z + 0.085);
+  scene.add(chair);
+  const shC = blob(A.blobTex, 0.9, 0.8); shC.position.set(seat.x, 0.012, seat.z + 0.1); scene.add(shC);
 
   /* floating bills in the void */
   const billG = new THREE.PlaneGeometry(0.34, 0.146);
@@ -75,7 +108,6 @@ export function buildIntro(A, brand, ticker) {
   /* the Don (intro instance) */
   const don = new Don(A.don, { scale: 0.07 });
   scene.add(don.root);
-  const donShadow = blob(A.blobTex, 1.3, 1.0); donShadow.visible = false; scene.add(donShadow);
   const portalT = new THREE.WebGLRenderTarget(640, 480, { type: THREE.UnsignedByteType });
 
   // useful world-space points
@@ -85,12 +117,11 @@ export function buildIntro(A, brand, ticker) {
   const uiToWorld = (u, v) => new THREE.Vector3((u / UI.W - 0.5) * SW, (0.5 - v / UI.H) * SH, 0).applyMatrix4(screen.matrixWorld);
   const inputTop = uiToWorld(UI.input.x + UI.input.w * 0.42, UI.input.y + 4);
   const stakeCenter = uiToWorld(UI.stakeCard.x + UI.stakeCard.w / 2, UI.stakeCard.y + UI.stakeCard.h * 0.42);
-  const clip = new THREE.Plane(new THREE.Vector3(0, 0, 1), -screenZ);
   const clipUp = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(inputTop.y - 0.004));
 
-  const seat = new THREE.Vector3(-0.05, 0.44, 0.63);
-  const wide = { pos: new THREE.Vector3(0.95, 1.32, 3.05), look: new THREE.Vector3(-0.08, 0.95, -0.2) };
-  const widePortrait = { pos: new THREE.Vector3(0.72, 1.6, 4.1), look: new THREE.Vector3(-0.02, 0.82, -0.15) };
+  // wide shot from behind his right shoulder, like Tape 2: him on the left, the PC on the right
+  const wide = { pos: new THREE.Vector3(1.42, 1.1, 2.45), look: new THREE.Vector3(-0.22, 0.8, -0.1), fov: 60 };
+  const widePortrait = { pos: new THREE.Vector3(1.3, 1.36, 3.05), look: new THREE.Vector3(0.02, 0.76, -0.1), fov: 60 };
 
   function closeup(aspect, fovDeg) {
     const f = THREE.MathUtils.degToRad(fovDeg);
@@ -110,12 +141,15 @@ export function buildIntro(A, brand, ticker) {
     Object.assign(state, { lastTyped: -1, clicked: false, flashed: false, popped: false, landed: false, seated: false, portal: false, diveAt: null, done: false, uiKey: '' });
     screenUI.set({ typed: '', caret: true, cursor: null, press: 0, flash: 0, ready: 0, msg: '' });
     screenMat.map = screenUI.tex; screenMat.needsUpdate = true;
-    don.setVisible(false); donShadow.visible = false; don.setClip(null);
+    don.setVisible(false); don.setClip(null);
   }
   reset();
   function enter(it) { if (state.diveAt === null) state.diveAt = it; }
 
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), tmp = new THREE.Vector3(), one = new THREE.Vector3();
+  const tgt = new THREE.Vector3(), pole = new THREE.Vector3(), sh = new THREE.Vector3();
+  const idleDur = A.don.clips.idle.duration;
+  const SEAT_CLIP = A.don.clips.fistpump ? 'fistpump' : 'sit';
   function tick(it, dt, t, cam, aspect, ev) {
     BL.forEach((b, i) => {
       b.r.x += b.w.x * dt * 0.6; b.r.y += b.w.y * dt * 0.6; q.setFromEuler(b.r);
@@ -141,7 +175,7 @@ export function buildIntro(A, brand, ticker) {
     const flash = it >= TL.flash ? Math.max(0, 1 - (it - TL.flash) / 0.5) : 0;
     if (it >= TL.flash && !state.flashed) { state.flashed = true; ev('glitch'); }
     const ready = typed === '1,000,000' ? 0.6 + 0.4 * Math.sin(t * 8) : 0;
-    const msg = it >= TL.seated ? (Math.floor(t * 2) % 2 ? 'ENTER \u25B8' : '') : it >= TL.flash ? 'Staked \u2713' : '';
+    const msg = it >= TL.seated ? (Math.floor(t * 2) % 2 ? 'ENTER ▸' : '') : it >= TL.flash ? 'Staked ✓' : '';
     const key = `${typed}|${caret && typedN < 6}|${cursor ? cursor.map((c) => c | 0).join(',') : ''}|${press}|${flash.toFixed(2)}|${ready.toFixed(1)}|${msg}|${Math.floor(t * 6)}`;
     if (!state.portal && key !== state.uiKey) {
       state.uiKey = key; screenUI.s.phase = t * 0.8;
@@ -150,30 +184,44 @@ export function buildIntro(A, brand, ticker) {
     glow.intensity = 0.8 + flash * 8 + (state.portal ? 0.8 : 0);
 
     /* the character */
-    const S1 = 1.0, s0 = 0.056;
+    const s0 = 0.056;
+    let typing = 0;
     if (it < TL.emerge0) {
       if (don.root.visible) don.setVisible(false);
     } else if (it < TL.jump0) {
-      if (!don.root.visible) { don.setVisible(true); don.mesh.material.clippingPlanes = [clipUp]; don.mesh.material.needsUpdate = true; don.play('idle', { fade: 0 }); }
+      if (!don.root.visible) { don.setVisible(true); don.mesh.material.clippingPlanes = [clipUp]; don.mesh.material.needsUpdate = true; }
       if (!state.popped) { state.popped = true; ev('pop'); }
       const k = ease.ob(seg(it, TL.emerge0, TL.emerge1));
       don.root.scale.setScalar(s0);
       don.root.position.set(inputTop.x, inputTop.y - 0.07 + k * 0.058, screenZ + 0.03);
       don.root.rotation.set(0, 0, 0);
+      don.pose([{ c: 'idle', t: t % idleDur, w: 1 }]);
     } else {
       if (!don.root.visible) don.setVisible(true);
       if (don.mesh.material.clippingPlanes) don.setClip(null);
       const k = seg(it, TL.jump0, TL.land);
       const a = new THREE.Vector3(inputTop.x, inputTop.y - 0.012, screenZ + 0.03);
-      const c = new THREE.Vector3((a.x + seat.x) / 2 + 0.1, 1.85, (a.z + seat.z) / 2 + 0.15);
+      const c = new THREE.Vector3((a.x + seat.x) / 2 - 0.1, 1.95, (a.z + seat.z) / 2 + 0.1);
       const kk = ease.io3(k);
       don.root.position.copy(a).multiplyScalar((1 - kk) ** 2).addScaledVector(c, 2 * (1 - kk) * kk).addScaledVector(seat, kk * kk);
       don.root.scale.setScalar(THREE.MathUtils.lerp(s0, S1, ease.o3(Math.min(1, k * 1.5))));
       don.root.rotation.set(k < 1 ? -0.35 * Math.sin(k * Math.PI) : 0, Math.PI * ease.io3(k), 0);
-      const want = k > 0.55 && A.don.clips.sit ? 'sit' : 'idle';
-      if (don.curName !== want) don.play(want, { fade: want === 'sit' ? 0.3 : 0 });
+      const w = sstep(0.45, 0.9, k);
+      don.pose([{ c: 'idle', t: t % idleDur, w: 1 - w }, { c: SEAT_CLIP, t: 0.05, w }]);
+      typing = state.landed ? sstep(TL.land + 0.15, TL.land + 0.6, it) : 0;
       if (k >= 1 && !state.landed) { state.landed = true; ev('land'); }
       if (it >= TL.seated && !state.seated) { state.seated = true; ev('seated'); }
+    }
+    if (typing > 0) {
+      don.root.updateMatrixWorld(true);
+      for (const [side, sx, ph] of [['Left', -1, 0], ['Right', 1, 1.7]]) {
+        const tap = Math.max(0, Math.sin(t * 13 + ph)) * 0.018 + Math.max(0, Math.sin(t * 7.3 + ph * 2.1)) * 0.008;
+        tgt.set(kb.position.x + sx * (0.085 + Math.sin(t * 2.1 + ph) * 0.02), kb.position.y + 0.035 + tap, kb.position.z + 0.02);
+        don.bones[side + 'Arm'].getWorldPosition(sh);
+        pole.set(sh.x + sx * 0.45, sh.y - 0.35, sh.z + 0.35);
+        don.ik(side, tgt, pole, typing);
+      }
+      const hd = don.head; if (hd) { hd.rotation.x += Math.sin(t * 1.3) * 0.03 * typing - 0.05 * typing; hd.rotation.y += Math.sin(t * 0.7) * 0.05 * typing; }
     }
     don.update(dt, t);
 
@@ -181,12 +229,16 @@ export function buildIntro(A, brand, ticker) {
     const C0 = closeup(aspect, cam.fov);
     const W = aspect < 0.95 ? widePortrait : wide;
     const pos = new THREE.Vector3(), look = new THREE.Vector3();
+    let fov = 40;
     if (it < TL.pull0) {
       pos.copy(C0.pos); look.copy(C0.look); pos.z += seg(it, 0, TL.pull0) * 0.03;
     } else {
       const k = ease.io3(seg(it, TL.pull0, TL.pull1));
-      pos.lerpVectors(C0.pos, W.pos, k); look.lerpVectors(C0.look, W.look, k);
-      pos.y += Math.sin(k * Math.PI) * 0.3;
+      // swing out and round behind his right shoulder
+      const mid = new THREE.Vector3(1.25, 1.6, 1.4);
+      pos.copy(C0.pos).multiplyScalar((1 - k) ** 2).addScaledVector(mid, 2 * (1 - k) * k).addScaledVector(W.pos, k * k);
+      look.lerpVectors(C0.look, W.look, k);
+      fov = THREE.MathUtils.lerp(40, W.fov, k);
       if (state.landed && it < TL.land + 0.35) { const sk = (1 - (it - TL.land) / 0.35) * 0.025; pos.x += (Math.random() - 0.5) * sk; pos.y += (Math.random() - 0.5) * sk; }
       if (k >= 1 && state.diveAt === null) { pos.x += Math.sin(t * 0.5) * 0.05; pos.y += Math.sin(t * 0.7) * 0.03; }
     }
@@ -194,12 +246,13 @@ export function buildIntro(A, brand, ticker) {
       const dk = seg(it, state.diveAt, state.diveAt + TL.dive);
       if (!state.portal) { state.portal = true; screenMat.map = portalT.texture; screenMat.needsUpdate = true; ev('portal'); }
       const e = ease.i2(dk);
-      const p0 = W.pos, p1 = new THREE.Vector3(0.3, 1.78, 1.35), p2 = screenCenter.clone().add(new THREE.Vector3(0, 0, 0.03));
+      const p0 = W.pos, p1 = new THREE.Vector3(0.3, 2.1, 0.95), p2 = screenCenter.clone().add(new THREE.Vector3(0, 0, 0.03));
       pos.copy(p0).multiplyScalar((1 - e) ** 2).addScaledVector(p1, 2 * (1 - e) * e).addScaledVector(p2, e * e);
       look.lerpVectors(W.look, screenCenter, Math.min(1, dk * 1.5));
+      fov = THREE.MathUtils.lerp(W.fov, 36, ease.io3(dk));
       if (dk >= 1 && !state.done) { state.done = true; ev('done'); }
     }
-    return { pos, look, warp: state.diveAt !== null ? seg(it, state.diveAt + TL.dive * 0.55, state.diveAt + TL.dive) * 0.55 : 0 };
+    return { pos, look, fov, warp: state.diveAt !== null ? seg(it, state.diveAt + TL.dive * 0.55, state.diveAt + TL.dive) * 0.55 : 0 };
   }
 
   return { scene, tick, reset, enter, state, don, screenUI, portalT, screenCenter, closeup, TL };

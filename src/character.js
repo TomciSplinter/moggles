@@ -12,7 +12,7 @@ function cleanClip(clip, name) {
 }
 
 /* Prepare the template once: material swap, orientation, clips. */
-export function prepareDon(gltf, extra, texMap) {
+export function prepareDon(gltf, anims, texMap) {
   const tpl = gltf.scene;
   let skinned = null;
   tpl.traverse((o) => {
@@ -28,14 +28,22 @@ export function prepareDon(gltf, extra, texMap) {
   tpl.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(tpl);
   const clips = { idle: cleanClip(gltf.animations[0], 'idle') };
-  for (const [k, g] of Object.entries(extra)) if (g && g.animations[0]) clips[k] = cleanClip(g.animations[0], k);
+  if (anims) for (const a of anims.animations) clips[a.name] = cleanClip(a, a.name);
+  // hips position of a clip at time t, in Don space (scale 1, metres)
+  const hipT = {};
+  for (const [k, c] of Object.entries(clips)) { const tr = c.tracks.find((x) => x.name === 'Hips.position'); if (tr) hipT[k] = tr.createInterpolant(); }
+  const hipsAt = (name, t, out = new THREE.Vector3()) => {
+    const it = hipT[name]; if (!it) return out.set(0, 0.43, 0);
+    const d = clips[name].duration; const v = it.evaluate(Math.min(Math.max(t, 0), d));
+    return out.set(v[0] * 0.01, v[1] * 0.01, v[2] * 0.01);
+  };
   // bind-pose vertices in template space, for accessory fitting
   const pos = skinned.geometry.attributes.position;
   const verts = [];
   const v = new THREE.Vector3();
   skinned.skeleton.update();
   for (let i = 0; i < pos.count; i += 1) { skinned.getVertexPosition(i, v); skinned.localToWorld(v); verts.push(v.clone()); }
-  return { tpl, clips, box, verts, H: box.max.y - box.min.y };
+  return { tpl, clips, box, verts, hipsAt, H: box.max.y - box.min.y };
 }
 
 function frontZ(verts, x, y, tol = 0.04) {
@@ -83,14 +91,20 @@ function placardTex(line1, line2) {
 export class Don {
   constructor(proto, opts = {}) {
     this.proto = proto;
-    this.root = SkeletonUtils.clone(proto.tpl);
+    this.root = new THREE.Group();
+    this.inner = new THREE.Group(); this.root.add(this.inner);
+    this.model = SkeletonUtils.clone(proto.tpl); this.inner.add(this.model);
     const s = opts.scale || 1;
     this.root.scale.setScalar(s);
     this.mesh = null;
-    this.root.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); this.mesh = o; } });
+    this.model.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); this.mesh = o; } });
+    if (opts.shadow) {
+      this.mesh.material = new THREE.MeshLambertMaterial({ color: 0x050407, emissive: 0x0a0812 });
+    }
     this.bones = {};
-    this.root.traverse((o) => { if (o.isBone) this.bones[o.name] = o; });
-    this.mixer = new THREE.AnimationMixer(this.root);
+    this.model.traverse((o) => { if (o.isBone) this.bones[o.name] = o; });
+    this.mixer = new THREE.AnimationMixer(this.model);
+    this.scrub = false;
     this.actions = {};
     for (const [k, c] of Object.entries(proto.clips)) this.actions[k] = this.mixer.clipAction(c);
     this.cur = null;
@@ -107,8 +121,55 @@ export class Don {
     if (opts.placard) this.addPlacard(opts.placard);
     if (opts.helmet) this.addHelmet(opts.helmet === true ? 0x55622e : opts.helmet);
     if (opts.map) this.addMap(opts.map);
+    if (opts.shadow) this.addGlowEye(opts.shadow === true ? 0xff2a3a : opts.shadow);
     this.root.scale.copy(keep); this.root.updateMatrixWorld(true);
     this.play(opts.anim || 'idle', { fade: 0, offset: Math.random() * 3 });
+  }
+
+  addGlowEye(color) {
+    const H = this.proto.H, vs = this.proto.verts;
+    const y = 0.86 * H, z = frontZ(vs, 0, y, 0.06);
+    DOT = DOT || softDot();
+    const eye = new THREE.Sprite(new THREE.SpriteMaterial({ map: DOT, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    eye.material.color.multiplyScalar(3);
+    eye.scale.setScalar(0.32 * (H / 1.2)); eye.position.set(0, y, z + 0.04);
+    const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: DOT, color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    core.scale.setScalar(0.09 * (H / 1.2)); core.position.set(0, y, z + 0.05);
+    this.root.add(eye, core); eye.updateMatrixWorld(true); core.updateMatrixWorld(true);
+    (this.head || this.root).attach(eye); (this.head || this.root).attach(core);
+    this.eyes = [eye, core];
+  }
+
+  /* Scrubbed pose: list of { c, t, w, loop, off } (or [c, t, w]). Overrides any playing clip. */
+  pose(list) {
+    const A = this.actions;
+    if (!this.scrub) { for (const k in A) { A[k].stop(); A[k]._on = false; } this.scrub = true; }
+    for (const k in A) A[k]._w = 0;
+    let ox = 0, oy = 0, oz = 0;
+    for (const e of list) {
+      const c = e.c ?? e[0], t = e.t ?? e[1], w = e.w ?? e[2];
+      const a = A[c]; if (!a) continue;
+      const d = a.getClip().duration;
+      a._w += w;
+      a.time = (e.loop ? ((t % d) + d) % d : Math.min(Math.max(t, 0), d - 1e-4));
+      if (e.off) { ox += e.off[0] * w; oy += e.off[1] * w; oz += e.off[2] * w; }
+    }
+    for (const k in A) {
+      const a = A[k];
+      if (a._w > 0.001) { const tt = a.time; if (!a._on) { a.play(); a._on = true; } a.enabled = true; a.time = tt; a.setEffectiveTimeScale(0); a.setEffectiveWeight(a._w); }
+      else if (a._on) { a.stop(); a._on = false; }
+    }
+    this.cur = null; this.curName = null;
+    this.inner.position.set(ox, oy, oz);
+    this.mixer.update(0);
+  }
+
+  /* Two-bone IK for an arm: side 'Left' | 'Right', target and pole in world space. */
+  ik(side, target, pole, w = 1) {
+    if (w <= 0.001) return;
+    const up = this.bones[side + 'Arm'], lo = this.bones[side + 'ForeArm'], en = this.bones[side + 'Hand'];
+    if (!up || !lo || !en) return;
+    twoBone(up, lo, en, target, pole, w);
   }
 
   get head() { return this.bones.Head || this.bones.head; }
@@ -213,6 +274,7 @@ export class Don {
     m.position.set(0, y, z); m.rotation.set(-0.75, 0, 0);
     this.root.add(m); m.updateMatrixWorld(true);
     (this.chest || this.root).attach(m);
+    this.mapMesh = m;
   }
 
   addPlacard([l1, l2]) {
@@ -239,6 +301,7 @@ export class Don {
   play(name, { fade = 0.3, once = false, then = null, offset = 0, speed = 1 } = {}) {
     const a = this.actions[name];
     if (!a) return;
+    if (this.scrub) { this.scrub = false; for (const k in this.actions) { this.actions[k].stop(); this.actions[k]._on = false; } this.cur = null; this.inner.position.set(0, 0, 0); }
     if (this.cur === a && !once) return;
     a.reset();
     a.setEffectiveTimeScale(speed);
@@ -257,7 +320,7 @@ export class Don {
   setClip(plane) { this.mesh.material.clippingPlanes = plane ? [plane] : null; this.mesh.material.needsUpdate = true; }
 
   update(dt, t) {
-    this.mixer.update(dt);
+    if (!this.scrub) this.mixer.update(dt);
     if (this.ember) this.ember.material.color.setRGB(2.2 + Math.sin(t * 3.1) * 0.5, 0.9 + Math.sin(t * 3.1) * 0.25, 0.2);
     if (this.smoke && this.ember && this.root.visible) {
       const tip = this.ember.getWorldPosition(_v);
@@ -275,3 +338,41 @@ export class Don {
   setVisible(v) { this.root.visible = v; if (this.smoke) for (const s of this.smoke) s.visible = v; }
 }
 const _v = new THREE.Vector3();
+
+/* ---------- analytic two-bone IK (world space) ---------- */
+const _A = new THREE.Vector3(), _B = new THREE.Vector3(), _C = new THREE.Vector3(), _E = new THREE.Vector3(), _Tr = new THREE.Vector3();
+const _dir = new THREE.Vector3(), _pv = new THREE.Vector3(), _a1 = new THREE.Vector3(), _a2 = new THREE.Vector3(), _bp = new THREE.Vector3();
+const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _o1 = new THREE.Quaternion(), _o2 = new THREE.Quaternion();
+function aim(bone, from, to) {
+  bone.getWorldPosition(_bp);
+  _a1.subVectors(from, _bp).normalize(); _a2.subVectors(to, _bp).normalize();
+  _q1.setFromUnitVectors(_a1, _a2);
+  bone.parent.getWorldQuaternion(_q2);
+  _q3.copy(_q2).multiply(bone.quaternion);
+  _q1.multiply(_q3);
+  bone.quaternion.copy(_q2.invert().multiply(_q1));
+  bone.updateMatrixWorld(true);
+}
+export function twoBone(up, lo, en, target, pole, w = 1) {
+  _o1.copy(up.quaternion); _o2.copy(lo.quaternion);
+  up.updateWorldMatrix(true, true);
+  up.getWorldPosition(_A); lo.getWorldPosition(_B); en.getWorldPosition(_C);
+  const l1 = _A.distanceTo(_B), l2 = _B.distanceTo(_C);
+  _dir.subVectors(target, _A);
+  let d = _dir.length();
+  d = Math.min(Math.max(d, Math.abs(l1 - l2) + 1e-4), l1 + l2 - 1e-4);
+  _dir.normalize();
+  const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+  _pv.subVectors(pole, _A); _pv.addScaledVector(_dir, -_pv.dot(_dir));
+  if (_pv.lengthSq() < 1e-8) _pv.set(0, -1, 0); _pv.normalize();
+  _E.copy(_A).addScaledVector(_dir, a).addScaledVector(_pv, h);
+  _Tr.copy(_A).addScaledVector(_dir, d);
+  aim(up, _B, _E);
+  en.getWorldPosition(_C);
+  aim(lo, _C, _Tr);
+  if (w < 0.999) {
+    up.quaternion.slerpQuaternions(_o1, up.quaternion.clone(), w);
+    lo.quaternion.slerpQuaternions(_o2, lo.quaternion.clone(), w);
+    up.updateMatrixWorld(true);
+  }
+}

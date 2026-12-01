@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>MOGGLES · 1,000,000</title>
-<meta name="description" content="Type 1,000,000. Wake up Moggles.">
+<meta name="description" content="Type 1,000,000. Wake up Moggles. Scroll to play the tape.">
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,7 +14,7 @@
 <body>
 <canvas id="gl" aria-label="3D scene"></canvas>
 
-<div id="osd" aria-hidden="true"><span id="osd-play">&#9654; PLAY</span><span id="osd-tc">SP 00:00:00</span></div>
+<div id="osd" aria-hidden="true" hidden><span id="osd-play">&#9654; PLAY</span><span id="osd-tc">SP 00:00:00</span></div>
 
 <!-- minimal loader -->
 <section id="loader">
@@ -34,35 +34,36 @@
 <!-- HUD -->
 <header id="hud" hidden>
   <a class="brand" href="#home" data-go="0"><b data-brand>MOGGLES</b><span data-ticker>$MOGGLES</span></a>
-  <div class="ch"><b id="ch-num">CH 01</b><span id="ch-name">THE BLOCK</span></div>
+  <div class="ch"><b id="ch-num">CH 01</b><span id="ch-name">BEDROOM</span></div>
 </header>
 <button id="btn-sound" class="btn btn-ghost small">SOUND: OFF</button>
 
 <nav id="nav" hidden>
-  <button class="nv-arrow" id="nv-prev" aria-label="Previous">&#8249;</button>
+  <button class="nv-arrow" id="nv-prev" aria-label="Back">&#8249;</button>
   <div class="nv-items">
     <button data-go="0" class="on">HOME</button>
-    <button data-go="1">LORE</button>
-    <button data-go="2">MEMES</button>
-    <button data-go="3"><span class="th">THE </span>PLAN</button>
+    <button data-go="1">MEMES</button>
+    <button data-go="2"><span class="th">THE </span>PLAN</button>
+    <button data-go="3">RIDE</button>
     <button data-go="4">CHART</button>
   </div>
-  <button class="nv-arrow" id="nv-next" aria-label="Next">&#8250;</button>
+  <button class="nv-arrow" id="nv-next" aria-label="Play on">&#8250;</button>
+  <i id="nav-fill" aria-hidden="true"></i>
 </nav>
-<p id="hint" hidden>SCROLL · SWIPE · ARROW KEYS</p>
+<p id="hint" hidden>SCROLL TO PLAY &#9660;</p>
 
-<!-- station panels -->
-<section class="panel" id="p-home" data-st="0">
-  <p class="kick">CH 01 · THE BLOCK</p>
+<!-- panels: each channel shows its card when the action is done -->
+<section class="panel" id="p-home">
+  <p class="kick">CH 01 · BEDROOM</p>
   <h2 class="big" data-brand>MOGGLES</h2>
-  <p class="lede">Somebody typed 1,000,000 into a staking app. Moggles climbed out of the CRT, found the crew and never logged off.</p>
-  <button class="btn btn-main" id="btn-switch">HIT THE SWITCH</button>
+  <p class="lede">Somebody typed 1,000,000 into a staking app. Moggles climbed out of the CRT and now lives on this tape. Scroll to play it.</p>
+  <button class="btn btn-main" id="btn-play">PRESS PLAY &#9654;</button>
 </section>
 
-<section class="panel" id="p-lore" data-st="1">
+<section class="panel" id="p-lore">
   <div class="dossier">
     <span class="stamp">CERTIFIED</span>
-    <p class="d-head">THE LORE · TAPE 002</p>
+    <p class="d-head">THE LORE · TAPE 001</p>
     <div class="d-row">
       <img alt="Moggles at the CRT" class="d-photo" width="140" height="140">
       <dl class="d-fields">
@@ -70,7 +71,7 @@
         <dt>FROM</dt><dd>Inside a beige CRT</dd>
         <dt>EYES</dt><dd>One. Rainbow goggles on.</dd>
         <dt>NUMBER</dt><dd>1,000,000</dd>
-        <dt>STATUS</dt><dd>Sleeping it off</dd>
+        <dt>STATUS</dt><dd>Awake. Unfortunately.</dd>
         <dt>TICKER</dt><dd data-ticker>$MOGGLES</dd>
         <dt>CA</dt><dd><span data-ca>Coming soon</span></dd>
       </dl>
@@ -78,8 +79,8 @@
   </div>
 </section>
 
-<section class="panel" id="p-memes" data-st="2">
-  <p class="kick">CH 03 · THE BACKROOMS</p>
+<section class="panel" id="p-memes">
+  <p class="kick">CH 02 · THE BACKROOMS</p>
   <h2 class="mid">Found footage</h2>
   <div class="strip-wrap"><div class="strip" id="strip"></div></div>
   <div class="strip-ctl">
@@ -89,8 +90,8 @@
   </div>
 </section>
 
-<section class="panel" id="p-plan" data-st="3">
-  <p class="kick">CH 04 · THE TRENCH</p>
+<section class="panel" id="p-plan">
+  <p class="kick">CH 03 · THE TRENCH</p>
   <h2 class="mid">The plan</h2>
   <ol class="steps">
     <li><b>Set up a wallet.</b> Any wallet that can hold <span data-ticker>$MOGGLES</span>.</li>
@@ -99,7 +100,14 @@
   </ol>
 </section>
 
-<section class="panel" id="p-chart" data-st="4">
+<section class="panel" id="p-ride">
+  <p class="kick">CH 04 · THE BLOCK</p>
+  <h2 class="mid">Sunday cruise</h2>
+  <p class="lede">One Moggles, one lowrider, zero brakes. The switch is right there.</p>
+  <button class="btn btn-main" id="btn-switch">HIT THE SWITCH</button>
+</section>
+
+<section class="panel" id="p-chart">
   <p class="kick">CH 05 · 3 AM</p>
   <h2 class="mid">Chart check</h2>
   <div class="ca">

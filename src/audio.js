@@ -71,6 +71,15 @@ export class Sound {
       case 'honk': this._tone('square', 392, null, 0.18, 0.12); this._tone('square', 494, null, 0.18, 0.1); this._tone('square', 392, null, 0.28, 0.12, 0.24); this._tone('square', 494, null, 0.28, 0.1, 0.24); break;
       case 'snore': { const f = this._noise(0.9, 'lowpass', 300, 2, 0.5, 0, 0.35); f.frequency.linearRampToValueAtTime(700, this.ctx.currentTime + 0.8); this._tone('sawtooth', 70, 55, 0.8, 0.08, 0.1, 0.3); break; }
       case 'whistle': this._tone('sine', 1800, 2600, 0.25, 0.14); this._tone('sine', 2600, 1500, 0.45, 0.14, 0.28); break;
+      case 'buzz': for (let i = 0; i < 3; i++) { this._tone('square', 118, 112, 0.09, 0.16, i * 0.12); this._noise(0.08, 'lowpass', 260, 2, 0.35, i * 0.12); } break;
+      case 'alarm': for (let i = 0; i < 4; i++) { this._tone('square', 1760, null, 0.06, 0.09, i * 0.14); this._tone('square', 1760, null, 0.06, 0.09, i * 0.14 + 0.07); } break;
+      case 'cheer': { const f = this._noise(1.1, 'bandpass', 900, 0.7, 0.42, 0, 0.12); f.frequency.linearRampToValueAtTime(1500, this.ctx.currentTime + 0.6); this._noise(0.9, 'bandpass', 2400, 1.2, 0.18, 0.1, 0.1); break; }
+      case 'flicker': for (let i = 0; i < 5; i++) { this._noise(0.025, 'highpass', 3000, 0.8, 0.4, i * 0.06 + Math.random() * 0.03); this._tone('sawtooth', 120, null, 0.03, 0.05, i * 0.06); } break;
+      case 'sting': this._tone('sawtooth', 55, 52, 1.4, 0.22, 0, 0.02); this._tone('sawtooth', 58.3, 55, 1.4, 0.18, 0, 0.02); this._noise(0.8, 'bandpass', 3200, 6, 0.2, 0.05, 0.3); break;
+      case 'flare': { this._tone('sine', 600, 2600, 0.9, 0.12, 0, 0.05); this._noise(0.9, 'bandpass', 1400, 1.5, 0.25, 0, 0.2); this._noise(0.25, 'lowpass', 900, 0.8, 0.6, 0.95); this._tone('sine', 90, 40, 0.35, 0.5, 0.95); break; }
+      case 'charge': this._noise(1.2, 'bandpass', 600, 0.6, 0.4, 0, 0.2); this._tone('square', 392, null, 0.14, 0.08, 0.1); this._tone('square', 523, null, 0.14, 0.08, 0.26); this._tone('square', 659, null, 0.3, 0.08, 0.42); break;
+      case 'engine': { const o = this._tone('sawtooth', 48, 90, 0.9, 0.22, 0, 0.05); this._noise(0.9, 'lowpass', 220, 1, 0.4, 0, 0.05); this._tone('sawtooth', 96, 60, 0.6, 0.08, 0.5); break; }
+      case 'pump': this._tone('triangle', 330, 660, 0.18, 0.12); this._tone('triangle', 495, 990, 0.2, 0.08, 0.06); break;
       default: break;
     }
   }
