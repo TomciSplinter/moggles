@@ -148,6 +148,7 @@ export function buildIntro(A, brand, ticker) {
 
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), tmp = new THREE.Vector3(), one = new THREE.Vector3();
   const tgt = new THREE.Vector3(), pole = new THREE.Vector3(), sh = new THREE.Vector3();
+  const hq1 = new THREE.Quaternion(), hq2 = new THREE.Quaternion(), UPY = new THREE.Vector3(0, 1, 0);
   const idleDur = A.don.clips.idle.duration;
   const SEAT_CLIP = A.don.clips.fistpump ? 'fistpump' : 'sit';
   function tick(it, dt, t, cam, aspect, ev) {
@@ -221,7 +222,15 @@ export function buildIntro(A, brand, ticker) {
         pole.set(sh.x + sx * 0.45, sh.y - 0.35, sh.z + 0.35);
         don.ik(side, tgt, pole, typing);
       }
-      const hd = don.head; if (hd) { hd.rotation.x += Math.sin(t * 1.3) * 0.03 * typing - 0.05 * typing; hd.rotation.y += Math.sin(t * 0.7) * 0.05 * typing; }
+      // glance over his right shoulder at the camera, with a slow sway (absolute, world-space yaw)
+      const sway = Math.sin(t * 0.7) * 0.06;
+      for (const [b, a] of [[don.bones.Spine02, -0.3], [don.bones.neck, -0.25], [don.head, -0.55]]) {
+        if (!b) continue;
+        b.parent.getWorldQuaternion(hq1);
+        hq2.setFromAxisAngle(UPY, (a + sway * 0.5) * typing);
+        b.quaternion.premultiply(hq1).premultiply(hq2).premultiply(hq1.invert());
+        b.updateMatrixWorld(true);
+      }
     }
     don.update(dt, t);
 
@@ -246,10 +255,12 @@ export function buildIntro(A, brand, ticker) {
       const dk = seg(it, state.diveAt, state.diveAt + TL.dive);
       if (!state.portal) { state.portal = true; screenMat.map = portalT.texture; screenMat.needsUpdate = true; ev('portal'); }
       const e = ease.i2(dk);
-      const p0 = W.pos, p1 = new THREE.Vector3(0.3, 2.1, 0.95), p2 = screenCenter.clone().add(new THREE.Vector3(0, 0, 0.03));
+      const p0 = W.pos, p1 = new THREE.Vector3(0.15, 2.5, 0.4), p2 = screenCenter.clone().add(new THREE.Vector3(0, 0, 0.03));
       pos.copy(p0).multiplyScalar((1 - e) ** 2).addScaledVector(p1, 2 * (1 - e) * e).addScaledVector(p2, e * e);
       look.lerpVectors(W.look, screenCenter, Math.min(1, dk * 1.5));
       fov = THREE.MathUtils.lerp(W.fov, 36, ease.io3(dk));
+      // never fly through his head on the way into the screen
+      if (don.root.visible && pos.distanceTo(don.head.getWorldPosition(tmp)) < 0.55) don.setVisible(false);
       if (dk >= 1 && !state.done) { state.done = true; ev('done'); }
     }
     return { pos, look, fov, warp: state.diveAt !== null ? seg(it, state.diveAt + TL.dive * 0.55, state.diveAt + TL.dive) * 0.55 : 0 };

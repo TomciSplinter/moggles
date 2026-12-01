@@ -161,7 +161,13 @@ export class Don {
     }
     this.cur = null; this.curName = null;
     this.inner.position.set(ox, oy, oz);
+    // the mixer skips bones whose blended value did not change, so undo last frame's
+    // hand-made tweaks (IK, head nods) before it runs, or they pile up frame after frame
+    const B = this._boneList || (this._boneList = Object.values(this.bones));
+    if (this._base) for (let i = 0; i < B.length; i++) { B[i].quaternion.copy(this._base[i].q); B[i].position.copy(this._base[i].p); }
     this.mixer.update(0);
+    if (!this._base) this._base = B.map(() => ({ q: new THREE.Quaternion(), p: new THREE.Vector3() }));
+    for (let i = 0; i < B.length; i++) { this._base[i].q.copy(B[i].quaternion); this._base[i].p.copy(B[i].position); }
   }
 
   /* Two-bone IK for an arm: side 'Left' | 'Right', target and pole in world space. */
@@ -301,7 +307,7 @@ export class Don {
   play(name, { fade = 0.3, once = false, then = null, offset = 0, speed = 1 } = {}) {
     const a = this.actions[name];
     if (!a) return;
-    if (this.scrub) { this.scrub = false; for (const k in this.actions) { this.actions[k].stop(); this.actions[k]._on = false; } this.cur = null; this.inner.position.set(0, 0, 0); }
+    if (this.scrub) { this.scrub = false; this._base = null; for (const k in this.actions) { this.actions[k].stop(); this.actions[k]._on = false; } this.cur = null; this.inner.position.set(0, 0, 0); }
     if (this.cur === a && !once) return;
     a.reset();
     a.setEffectiveTimeScale(speed);
