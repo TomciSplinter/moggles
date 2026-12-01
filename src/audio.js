@@ -1,0 +1,73 @@
+// Tiny WebAudio kit: one music loop + synthesized SFX.
+export class Sound {
+  constructor() { this.ctx = null; this.muted = false; this.musicBuf = null; this.musicSrc = null; this.musicArr = null; }
+  async preload(url, onDone) {
+    try { const r = await fetch(url); this.musicArr = await r.arrayBuffer(); } catch (e) { this.musicArr = null; }
+    onDone && onDone();
+  }
+  unlock() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext; this.ctx = new AC();
+      this.master = this.ctx.createGain(); this.master.gain.value = 0.9; this.master.connect(this.ctx.destination);
+      this.musicGain = this.ctx.createGain(); this.musicGain.gain.value = 0.0; this.musicGain.connect(this.master);
+      this.sfx = this.ctx.createGain(); this.sfx.gain.value = 0.55; this.sfx.connect(this.master);
+      const len = this.ctx.sampleRate * 1.0; this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = this.noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      if (this.musicArr) this.ctx.decodeAudioData(this.musicArr.slice(0), (b) => { this.musicBuf = b; if (this._wantMusic) this.startMusic(); }, () => {});
+    } catch (e) { this.ctx = null; }
+  }
+  startMusic(vol = 0.42) {
+    this._wantMusic = true;
+    if (!this.ctx || !this.musicBuf || this.musicSrc) return;
+    const s = this.ctx.createBufferSource(); s.buffer = this.musicBuf; s.loop = true; s.connect(this.musicGain); s.start();
+    this.musicSrc = s;
+    const g = this.musicGain.gain; g.cancelScheduledValues(this.ctx.currentTime); g.setValueAtTime(0, this.ctx.currentTime); g.linearRampToValueAtTime(this.muted ? 0 : vol, this.ctx.currentTime + 2.5);
+    this.musicVol = vol;
+  }
+  duck(to = 0.15, back = 1.2) {
+    if (!this.ctx || !this.musicSrc || this.muted) return;
+    const g = this.musicGain.gain, n = this.ctx.currentTime;
+    g.cancelScheduledValues(n); g.setValueAtTime(g.value, n); g.linearRampToValueAtTime(to, n + 0.08); g.linearRampToValueAtTime(this.musicVol, n + back);
+  }
+  setMuted(m) {
+    this.muted = m; if (!this.ctx) return;
+    const n = this.ctx.currentTime;
+    this.master.gain.cancelScheduledValues(n); this.master.gain.linearRampToValueAtTime(m ? 0 : 0.9, n + 0.2);
+    if (!m && this.musicSrc) { this.musicGain.gain.cancelScheduledValues(n); this.musicGain.gain.linearRampToValueAtTime(this.musicVol || 0.42, n + 0.4); }
+  }
+  _env(node, a, d, peak = 1, t0 = 0) {
+    const g = this.ctx.createGain(), n = this.ctx.currentTime + t0;
+    g.gain.setValueAtTime(0.0001, n); g.gain.exponentialRampToValueAtTime(peak, n + a); g.gain.exponentialRampToValueAtTime(0.0001, n + a + d);
+    node.connect(g); g.connect(this.sfx); return { g, n };
+  }
+  _noise(dur, type, f, q = 1, peak = 0.6, t0 = 0, a = 0.002) {
+    const s = this.ctx.createBufferSource(); s.buffer = this.noise;
+    const fl = this.ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; s.connect(fl);
+    const { n } = this._env(fl, a, dur, peak, t0); s.start(n, Math.random() * 0.5); s.stop(n + a + dur + 0.05); return fl;
+  }
+  _tone(type, f0, f1, dur, peak = 0.3, t0 = 0, a = 0.004) {
+    const o = this.ctx.createOscillator(); o.type = type;
+    const { n } = this._env(o, a, dur, peak, t0);
+    o.frequency.setValueAtTime(f0, n); if (f1) o.frequency.exponentialRampToValueAtTime(f1, n + a + dur);
+    o.start(n); o.stop(n + a + dur + 0.05); return o;
+  }
+  play(name) {
+    if (!this.ctx || this.muted) return;
+    switch (name) {
+      case 'key': this._noise(0.035, 'highpass', 2500, 0.7, 0.5); this._tone('square', 1900 + Math.random() * 400, 900, 0.03, 0.06); break;
+      case 'click': this._noise(0.02, 'highpass', 3000, 1, 0.6); this._noise(0.02, 'highpass', 2200, 1, 0.5, 0.07); break;
+      case 'glitch': for (let i = 0; i < 8; i++) this._tone('square', 120 + Math.random() * 1400, null, 0.04, 0.09, i * 0.035); this._noise(0.35, 'bandpass', 900, 0.8, 0.45); break;
+      case 'pop': this._tone('sine', 260, 980, 0.16, 0.35); this._tone('triangle', 520, 1600, 0.12, 0.12, 0.05); break;
+      case 'whoosh': { const f = this._noise(0.75, 'bandpass', 400, 1.2, 0.55, 0, 0.25); f.frequency.exponentialRampToValueAtTime(3200, this.ctx.currentTime + 0.9); break; }
+      case 'land': this._tone('sine', 120, 38, 0.32, 0.7); this._noise(0.18, 'lowpass', 500, 0.7, 0.5); break;
+      case 'cash': this._noise(0.08, 'bandpass', 1800, 2, 0.5); this._tone('sine', 2093, null, 0.7, 0.18, 0.09); this._tone('sine', 2637, null, 0.9, 0.16, 0.13); this._tone('triangle', 4186, null, 0.5, 0.05, 0.13); break;
+      case 'flash': this._noise(0.03, 'highpass', 4000, 1, 0.7); this._tone('sine', 3200, 7200, 0.5, 0.06, 0.02); break;
+      case 'hydraulic': this._tone('sawtooth', 70, 140, 0.25, 0.2); this._noise(0.25, 'lowpass', 600, 1, 0.35, 0.02); this._tone('sawtooth', 140, 60, 0.3, 0.15, 0.35); break;
+      case 'nav': this._noise(0.35, 'bandpass', 700, 1.5, 0.25, 0, 0.12); this._tone('sine', 300, 600, 0.2, 0.04); break;
+      case 'portal': this._tone('sawtooth', 60, 900, 0.8, 0.12); this._noise(0.5, 'bandpass', 1500, 2, 0.3); break;
+      case 'star': this._tone('square', 880, null, 0.07, 0.08); this._tone('square', 1320, null, 0.09, 0.08, 0.08); break;
+      default: break;
+    }
+  }
+}
