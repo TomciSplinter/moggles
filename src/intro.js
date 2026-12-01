@@ -7,11 +7,10 @@ const lam = (o) => new THREE.MeshLambertMaterial(o);
 
 export const TL = {
   type0: 0.9, perKey: 0.16, cursor0: 2.0, cursor1: 2.6, click: 2.68, flash: 2.78,
-  emerge0: 2.95, emerge1: 3.7, pull0: 3.6, pull1: 4.5, jump0: 4.45, land: 5.25, wave: 5.3, portal: 7.0,
-  hop0: 7.45, hop1: 8.25, dive0: 7.95, dive1: 9.3, end: 9.3,
+  emerge0: 2.95, emerge1: 3.7, pull0: 3.55, pull1: 4.6, jump0: 4.55, land: 5.4, seated: 5.75, dive: 1.75,
 };
 
-export function buildIntro(A, brand) {
+export function buildIntro(A, brand, ticker) {
   const T = A.tex;
   const scene = new THREE.Scene();
   const FOG = 0x9b78c8;
@@ -34,10 +33,10 @@ export function buildIntro(A, brand) {
   const drawer = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.22, 0.68), wood); drawer.position.set(0.48, 0.6, 0); desk.add(drawer);
   scene.add(desk);
   const chair = new THREE.Group();
-  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.44), wood); seat.position.y = 0.46; chair.add(seat);
+  const seatM = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.44), wood); seatM.position.y = 0.46; chair.add(seatM);
   const back = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.5, 0.04), wood); back.position.set(0, 0.74, 0.21); chair.add(back);
   for (const [x, z] of [[-0.2, -0.19], [0.2, -0.19], [-0.2, 0.19], [0.2, 0.19]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.46, 0.04), wood); l.position.set(x, 0.23, z); chair.add(l); }
-  chair.position.set(-0.15, 0, 0.62); chair.rotation.y = 0.25; scene.add(chair);
+  chair.position.set(-0.05, 0, 0.6); chair.rotation.y = 0; scene.add(chair);
   const sh1 = blob(A.blobTex, 2.2, 1.4); sh1.position.y = 0.01; scene.add(sh1);
 
   /* CRT */
@@ -51,7 +50,7 @@ export function buildIntro(A, brand) {
   const inset = new THREE.Mesh(new THREE.PlaneGeometry(SW + 0.03, SH + 0.03), lam({ color: 0x1a1a1a })); inset.position.z = 0.2455; crt.add(inset);
   const screenGeo = new THREE.PlaneGeometry(SW, SH, 24, 18);
   { const p = screenGeo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / (SW / 2), y = p.getY(i) / (SH / 2); p.setZ(i, 0.01 * (1 - x * x * 0.6) * (1 - y * y * 0.6)); } }
-  const screenUI = new StakeScreen(brand);
+  const screenUI = new StakeScreen(brand, ticker);
   const screenMat = new THREE.MeshBasicMaterial({ map: screenUI.tex });
   const screen = new THREE.Mesh(screenGeo, screenMat); screen.position.z = 0.246; crt.add(screen);
   const led = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.012, 0.01), new THREE.MeshBasicMaterial({ color: 0x55ff77 })); led.material.color.multiplyScalar(2); led.position.set(0.2, -0.195, 0.246); crt.add(led);
@@ -68,8 +67,8 @@ export function buildIntro(A, brand) {
   const bills = new THREE.InstancedMesh(billG, new THREE.MeshBasicMaterial({ map: T.bill, side: THREE.DoubleSide, fog: true }), 46);
   const BL = [];
   for (let i = 0; i < 46; i++) {
-    const a = Math.random() * Math.PI * 2, r = 2.8 + Math.random() * 10;
-    BL.push({ p: new THREE.Vector3(Math.cos(a) * r, 0.6 + Math.random() * 5.5, Math.sin(a) * r - 2), r: new THREE.Euler(Math.random() * 6, Math.random() * 6, Math.random() * 6), w: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5), s: 0.7 + Math.random() * 1.6 });
+    const a = Math.PI * (1.05 + Math.random() * 0.9), r = 3.2 + Math.random() * 10;
+    BL.push({ p: new THREE.Vector3(Math.cos(a) * r, 0.6 + Math.random() * 5.5, Math.sin(a) * r - 1.5), r: new THREE.Euler(Math.random() * 6, Math.random() * 6, Math.random() * 6), w: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5), s: 0.7 + Math.random() * 1.6 });
   }
   scene.add(bills);
 
@@ -89,9 +88,9 @@ export function buildIntro(A, brand) {
   const clip = new THREE.Plane(new THREE.Vector3(0, 0, 1), -screenZ);
   const clipUp = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(inputTop.y - 0.004));
 
-  const land = new THREE.Vector3(0.98, 0, 1.0);
-  const wide = { pos: new THREE.Vector3(2.35, 1.42, 3.55), look: new THREE.Vector3(0.3, 0.82, 0.25) };
-  const widePortrait = { pos: new THREE.Vector3(1.6, 1.35, 4.6), look: new THREE.Vector3(0.45, 0.7, 0.3) };
+  const seat = new THREE.Vector3(-0.05, 0.44, 0.63);
+  const wide = { pos: new THREE.Vector3(0.95, 1.32, 3.05), look: new THREE.Vector3(-0.08, 0.95, -0.2) };
+  const widePortrait = { pos: new THREE.Vector3(0.72, 1.6, 4.1), look: new THREE.Vector3(-0.02, 0.82, -0.15) };
 
   function closeup(aspect, fovDeg) {
     const f = THREE.MathUtils.degToRad(fovDeg);
@@ -105,38 +104,34 @@ export function buildIntro(A, brand) {
     return { pos: target.clone().add(new THREE.Vector3(0, 0, d)), look: target.clone() };
   }
 
-  const typedFull = '1,000,000';
   const digitsAt = ['1', '10', '100', '1,000', '10,000', '100,000', '1,000,000'];
-
-  const state = { lastTyped: -1, clicked: false, flashed: false, waved: false, portal: false, landed: false, hopped: false, uiDirty: 0 };
+  const state = {};
   function reset() {
-    Object.assign(state, { lastTyped: -1, clicked: false, flashed: false, waved: false, portal: false, landed: false, hopped: false });
+    Object.assign(state, { lastTyped: -1, clicked: false, flashed: false, popped: false, landed: false, seated: false, portal: false, diveAt: null, done: false, uiKey: '' });
     screenUI.set({ typed: '', caret: true, cursor: null, press: 0, flash: 0, ready: 0, msg: '' });
     screenMat.map = screenUI.tex; screenMat.needsUpdate = true;
-    don.setVisible(false); donShadow.visible = false;
+    don.setVisible(false); donShadow.visible = false; don.setClip(null);
   }
   reset();
+  function enter(it) { if (state.diveAt === null) state.diveAt = it; }
 
-  /* returns camera pose for intro time `it`; fires events through `ev` */
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), tmp = new THREE.Vector3(), one = new THREE.Vector3();
   function tick(it, dt, t, cam, aspect, ev) {
-    // floating bills
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
     BL.forEach((b, i) => {
-      b.r.x += b.w.x * dt * 0.6; b.r.y += b.w.y * dt * 0.6;
-      q.setFromEuler(b.r);
-      const p = b.p.clone(); p.y += Math.sin(t * 0.6 + i) * 0.15;
-      m4.compose(p, q, new THREE.Vector3(b.s, b.s, b.s)); bills.setMatrixAt(i, m4);
+      b.r.x += b.w.x * dt * 0.6; b.r.y += b.w.y * dt * 0.6; q.setFromEuler(b.r);
+      tmp.copy(b.p); tmp.y += Math.sin(t * 0.6 + i) * 0.15; one.setScalar(b.s);
+      m4.compose(tmp, q, one); bills.setMatrixAt(i, m4);
     });
     bills.instanceMatrix.needsUpdate = true;
 
-    // screen UI timeline
+    /* screen */
     const caret = Math.floor(t * 2.4) % 2 === 0;
     let typedN = -1;
     for (let i = 0; i < 7; i++) if (it >= TL.type0 + i * TL.perKey) typedN = i;
-    if (typedN !== state.lastTyped) { state.lastTyped = typedN; if (typedN >= 0) ev('key'); }
+    if (typedN !== state.lastTyped) { state.lastTyped = typedN; if (typedN >= 0 && it < TL.cursor0) ev('key'); }
     const typed = typedN >= 0 ? digitsAt[typedN] : '';
     let cursor = null;
-    if (it >= TL.cursor0 - 0.3) {
+    if (it >= TL.cursor0 - 0.3 && it < TL.flash + 0.2) {
       const k = ease.io3(seg(it, TL.cursor0, TL.cursor1));
       const bx = UI.button.x + UI.button.w * 0.55, by = UI.button.y + UI.button.h * 0.55;
       cursor = [THREE.MathUtils.lerp(1420, bx, k), THREE.MathUtils.lerp(1130, by, k) - Math.sin(k * Math.PI) * 80];
@@ -145,81 +140,67 @@ export function buildIntro(A, brand) {
     if (it >= TL.click && !state.clicked) { state.clicked = true; ev('click'); }
     const flash = it >= TL.flash ? Math.max(0, 1 - (it - TL.flash) / 0.5) : 0;
     if (it >= TL.flash && !state.flashed) { state.flashed = true; ev('glitch'); }
-    const ready = typed === typedFull ? 0.6 + 0.4 * Math.sin(t * 8) : 0;
-    const msg = it >= TL.flash ? 'Staked ✓' : '';
-    const key = `${typed}|${caret && typedN < 6}|${cursor ? cursor.map((c) => c | 0).join(',') : ''}|${press}|${flash.toFixed(2)}|${ready.toFixed(1)}|${msg}`;
-    if (key !== state.uiKey || (it < TL.portal && Math.floor(t * 8) !== state.uiPh)) {
-      state.uiKey = key; state.uiPh = Math.floor(t * 8);
-      screenUI.s.phase = t * 0.8;
-      if (!state.portal) screenUI.set({ typed, caret: caret && typedN < 6, cursor: it < TL.flash + 0.2 ? cursor : null, press, flash, ready, msg });
+    const ready = typed === '1,000,000' ? 0.6 + 0.4 * Math.sin(t * 8) : 0;
+    const msg = it >= TL.seated ? (Math.floor(t * 2) % 2 ? 'ENTER \u25B8' : '') : it >= TL.flash ? 'Staked \u2713' : '';
+    const key = `${typed}|${caret && typedN < 6}|${cursor ? cursor.map((c) => c | 0).join(',') : ''}|${press}|${flash.toFixed(2)}|${ready.toFixed(1)}|${msg}|${Math.floor(t * 6)}`;
+    if (!state.portal && key !== state.uiKey) {
+      state.uiKey = key; screenUI.s.phase = t * 0.8;
+      screenUI.set({ typed, caret: caret && typedN < 6, cursor, press, flash, ready, msg });
     }
     glow.intensity = 0.8 + flash * 8 + (state.portal ? 0.8 : 0);
 
-    // the Don
-    const S1 = 1.12, s0 = 0.056;
-    if (it >= TL.emerge0 && it < TL.jump0) {
-      if (!don.root.visible) { don.setVisible(true); don.mesh.material.clippingPlanes = [clipUp]; don.mesh.material.needsUpdate = true; don.play('idle', { fade: 0 }); ev('pop'); }
+    /* the character */
+    const S1 = 1.0, s0 = 0.056;
+    if (it < TL.emerge0) {
+      if (don.root.visible) don.setVisible(false);
+    } else if (it < TL.jump0) {
+      if (!don.root.visible) { don.setVisible(true); don.mesh.material.clippingPlanes = [clipUp]; don.mesh.material.needsUpdate = true; don.play('idle', { fade: 0 }); }
+      if (!state.popped) { state.popped = true; ev('pop'); }
       const k = ease.ob(seg(it, TL.emerge0, TL.emerge1));
       don.root.scale.setScalar(s0);
       don.root.position.set(inputTop.x, inputTop.y - 0.07 + k * 0.058, screenZ + 0.03);
       don.root.rotation.set(0, 0, 0);
-    } else if (it >= TL.jump0 && it < TL.hop0) {
+    } else {
+      if (!don.root.visible) don.setVisible(true);
       if (don.mesh.material.clippingPlanes) don.setClip(null);
       const k = seg(it, TL.jump0, TL.land);
       const a = new THREE.Vector3(inputTop.x, inputTop.y - 0.012, screenZ + 0.03);
-      const c = new THREE.Vector3((a.x + land.x) / 2 + 0.35, 1.55, (a.z + land.z) / 2 + 0.05);
+      const c = new THREE.Vector3((a.x + seat.x) / 2 + 0.1, 1.85, (a.z + seat.z) / 2 + 0.15);
       const kk = ease.io3(k);
-      const p = new THREE.Vector3().copy(a).multiplyScalar((1 - kk) ** 2).addScaledVector(c, 2 * (1 - kk) * kk).addScaledVector(land, kk * kk);
-      don.root.position.copy(p);
-      don.root.scale.setScalar(THREE.MathUtils.lerp(s0, S1, ease.o3(Math.min(1, k * 1.6))));
-      const faceCam = Math.atan2(wide.pos.x - land.x, wide.pos.z - land.z);
-      don.root.rotation.set(k < 1 ? -0.25 * Math.sin(k * Math.PI) : 0, THREE.MathUtils.lerp(0, faceCam, ease.o3(k)), 0);
-      if (k >= 1 && !state.landed) { state.landed = true; ev('land'); donShadow.visible = true; donShadow.position.set(land.x, 0.012, land.z); }
-      if (it >= TL.wave && !state.waved) { state.waved = true; don.play(A.don.clips.wave ? 'wave' : 'idle', { fade: 0.25, once: !!A.don.clips.wave, then: 'idle' }); ev('subtitle'); }
-      if (it >= TL.portal && !state.portal) { state.portal = true; screenMat.map = portalT.texture; screenMat.needsUpdate = true; ev('portal'); }
-      if (it > TL.portal - 0.35) {
-        const kt = ease.io3(seg(it, TL.portal - 0.35, TL.hop0));
-        const toScreen = Math.atan2(screenCenter.x - land.x, screenCenter.z - land.z);
-        don.root.rotation.y = THREE.MathUtils.lerp(faceCam, toScreen, kt);
-      }
-    } else if (it >= TL.hop0) {
-      if (!state.hopped) { state.hopped = true; don.setClip(clip); ev('whoosh'); donShadow.visible = false; }
-      const k = seg(it, TL.hop0, TL.hop1);
-      const kk = ease.i2(k);
-      const target = screenCenter.clone(); target.z = screenZ - 0.12;
-      const c = new THREE.Vector3((land.x + target.x) / 2, 1.9, (land.z + target.z) / 2 + 0.3);
-      const p = new THREE.Vector3().copy(land).multiplyScalar((1 - kk) ** 2).addScaledVector(c, 2 * (1 - kk) * kk).addScaledVector(target, kk * kk);
-      don.root.position.copy(p);
-      don.root.scale.setScalar(THREE.MathUtils.lerp(S1, 0.03, ease.i2(k)));
-      don.root.rotation.x = -0.6 * k;
-      if (k >= 1) don.setVisible(false);
+      don.root.position.copy(a).multiplyScalar((1 - kk) ** 2).addScaledVector(c, 2 * (1 - kk) * kk).addScaledVector(seat, kk * kk);
+      don.root.scale.setScalar(THREE.MathUtils.lerp(s0, S1, ease.o3(Math.min(1, k * 1.5))));
+      don.root.rotation.set(k < 1 ? -0.35 * Math.sin(k * Math.PI) : 0, Math.PI * ease.io3(k), 0);
+      const want = k > 0.55 && A.don.clips.sit ? 'sit' : 'idle';
+      if (don.curName !== want) don.play(want, { fade: want === 'sit' ? 0.3 : 0 });
+      if (k >= 1 && !state.landed) { state.landed = true; ev('land'); }
+      if (it >= TL.seated && !state.seated) { state.seated = true; ev('seated'); }
     }
     don.update(dt, t);
-    if (state.portal) screenUI.s.phase = t;
 
-    // camera
-    const fov = cam.fov;
-    const C0 = closeup(aspect, fov);
+    /* camera */
+    const C0 = closeup(aspect, cam.fov);
     const W = aspect < 0.95 ? widePortrait : wide;
     const pos = new THREE.Vector3(), look = new THREE.Vector3();
     if (it < TL.pull0) {
-      pos.copy(C0.pos); look.copy(C0.look);
-      const drift = seg(it, 0, TL.pull0) * 0.03; pos.z += drift; // tiny breathing push
-    } else if (it < TL.dive0) {
+      pos.copy(C0.pos); look.copy(C0.look); pos.z += seg(it, 0, TL.pull0) * 0.03;
+    } else {
       const k = ease.io3(seg(it, TL.pull0, TL.pull1));
       pos.lerpVectors(C0.pos, W.pos, k); look.lerpVectors(C0.look, W.look, k);
       pos.y += Math.sin(k * Math.PI) * 0.3;
-      if (it > TL.land && it < TL.land + 0.4) { const s = (1 - (it - TL.land) / 0.4) * 0.03; pos.x += (Math.random() - 0.5) * s; pos.y += (Math.random() - 0.5) * s; }
-      const k2 = seg(it, TL.wave, TL.dive0);
-      pos.x -= k2 * 0.25; pos.z -= k2 * 0.25;
-    } else {
-      const k = ease.i2(seg(it, TL.dive0, TL.dive1));
-      const from = W.pos.clone(); from.x -= 0.25; from.z -= 0.25;
-      const end = screenCenter.clone().add(new THREE.Vector3(0, 0, 0.02));
-      pos.lerpVectors(from, end, k); look.lerpVectors(W.look, screenCenter, Math.min(1, k * 1.6));
+      if (state.landed && it < TL.land + 0.35) { const sk = (1 - (it - TL.land) / 0.35) * 0.025; pos.x += (Math.random() - 0.5) * sk; pos.y += (Math.random() - 0.5) * sk; }
+      if (k >= 1 && state.diveAt === null) { pos.x += Math.sin(t * 0.5) * 0.05; pos.y += Math.sin(t * 0.7) * 0.03; }
     }
-    return { pos, look };
+    if (state.diveAt !== null) {
+      const dk = seg(it, state.diveAt, state.diveAt + TL.dive);
+      if (!state.portal) { state.portal = true; screenMat.map = portalT.texture; screenMat.needsUpdate = true; ev('portal'); }
+      const e = ease.i2(dk);
+      const p0 = W.pos, p1 = new THREE.Vector3(0.3, 1.78, 1.35), p2 = screenCenter.clone().add(new THREE.Vector3(0, 0, 0.03));
+      pos.copy(p0).multiplyScalar((1 - e) ** 2).addScaledVector(p1, 2 * (1 - e) * e).addScaledVector(p2, e * e);
+      look.lerpVectors(W.look, screenCenter, Math.min(1, dk * 1.5));
+      if (dk >= 1 && !state.done) { state.done = true; ev('done'); }
+    }
+    return { pos, look, warp: state.diveAt !== null ? seg(it, state.diveAt + TL.dive * 0.55, state.diveAt + TL.dive) * 0.55 : 0 };
   }
 
-  return { scene, tick, reset, don, screenUI, portalT, screenCenter, closeup, TL };
+  return { scene, tick, reset, enter, state, don, screenUI, portalT, screenCenter, closeup, TL };
 }

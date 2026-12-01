@@ -1,4 +1,4 @@
-# THE DON · 1,000,000
+# MOGGLES · 1,000,000
 
 PS2-style 3D site built with three.js + Vite.
 

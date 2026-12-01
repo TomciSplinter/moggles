@@ -3,97 +3,85 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>THE DON · 1,000,000</title>
-<meta name="description" content="Type 1,000,000. Wake the Don.">
+<title>MOGGLES · 1,000,000</title>
+<meta name="description" content="Type 1,000,000. Wake up Moggles.">
+<link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@500;600;700;800&family=Special+Elite&family=VT323&display=swap" rel="stylesheet">
-<link rel="icon" href="data:,">
 <link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
 <canvas id="gl" aria-label="3D scene"></canvas>
 
-<!-- VHS overlay (always on) -->
 <div id="osd" aria-hidden="true"><span id="osd-play">&#9654; PLAY</span><span id="osd-tc">SP 00:00:00</span></div>
 
-<!-- Loader -->
+<!-- minimal loader -->
 <section id="loader">
-  <div class="ld-inner">
-    <p class="ld-kick">RATED M FOR MONEY</p>
-    <h1 class="ld-title"><span data-brand>THE DON</span></h1>
-    <p class="ld-sub">Type 1,000,000. Wake the Don.</p>
-    <div class="ld-bar"><i id="ld-fill"></i></div>
-    <p class="ld-pct"><span id="ld-label">LOADING THE BLOCK</span> <b id="ld-num">0%</b></p>
-    <div class="ld-btns" id="ld-btns">
-      <button id="btn-enter" class="btn btn-main" disabled>ENTER</button>
-      <button id="btn-skip" class="btn btn-ghost" disabled>SKIP INTRO</button>
-    </div>
-    <p class="ld-tip" id="ld-tip">TIP: Type 1,000,000. Trust the process.</p>
-    <p class="ld-sound">Best with sound on</p>
-  </div>
+  <p class="ld-pct">TRACKING <b id="ld-num">0%</b></p>
+  <div class="ld-bar"><i id="ld-fill"></i></div>
+  <p class="ld-tip" id="ld-tip"></p>
 </section>
 
-<!-- Intro UI -->
+<!-- intro UI -->
 <button id="btn-skip-intro" class="btn btn-ghost small" hidden>SKIP &#9656;</button>
 <p id="subtitle" aria-live="polite"></p>
+<div id="enter-wrap" hidden>
+  <button id="btn-enter" class="btn btn-main">ENTER</button>
+  <p class="enter-hint">sound on</p>
+</div>
 
 <!-- HUD -->
 <header id="hud" hidden>
-  <a class="brand" href="#home" data-go="0"><b data-brand>THE DON</b><span data-ticker>$DON</span></a>
-  <div class="cash">
-    <div id="money">$000000000</div>
-    <div id="stars" aria-label="Wanted level"><i>★</i><i>★</i><i>★</i><i>★</i><i>★</i></div>
-  </div>
+  <a class="brand" href="#home" data-go="0"><b data-brand>MOGGLES</b><span data-ticker>$MOGGLES</span></a>
+  <div class="ch"><b id="ch-num">CH 01</b><span id="ch-name">THE BLOCK</span></div>
 </header>
+<button id="btn-sound" class="btn btn-ghost small">SOUND: OFF</button>
 
 <nav id="nav" hidden>
   <button class="nv-arrow" id="nv-prev" aria-label="Previous">&#8249;</button>
   <div class="nv-items">
     <button data-go="0" class="on">HOME</button>
-    <button data-go="1"><span class="th">THE </span>FILE</button>
+    <button data-go="1">LORE</button>
     <button data-go="2">MEMES</button>
-    <button data-go="3"><span class="th">THE </span>VAULT</button>
+    <button data-go="3"><span class="th">THE </span>PLAN</button>
+    <button data-go="4">CHART</button>
   </div>
   <button class="nv-arrow" id="nv-next" aria-label="Next">&#8250;</button>
 </nav>
-<button id="btn-sound" class="btn btn-ghost small" hidden>SOUND: ON</button>
 <p id="hint" hidden>SCROLL · SWIPE · ARROW KEYS</p>
 
-<!-- Station panels -->
+<!-- station panels -->
 <section class="panel" id="p-home" data-st="0">
-  <p class="kick">WANTED ON EVERY BLOCK</p>
-  <h2 class="big" data-brand>THE DON</h2>
-  <p class="lede">Somebody typed 1,000,000 into a staking app. He climbed out of the screen, bought a lowrider and never logged off.</p>
-  <button class="btn btn-main" id="btn-rain">TAP HIM · MAKE IT RAIN</button>
+  <p class="kick">CH 01 · THE BLOCK</p>
+  <h2 class="big" data-brand>MOGGLES</h2>
+  <p class="lede">Somebody typed 1,000,000 into a staking app. Moggles climbed out of the CRT, found the crew and never logged off.</p>
+  <button class="btn btn-main" id="btn-switch">HIT THE SWITCH</button>
 </section>
 
-<section class="panel" id="p-file" data-st="1">
+<section class="panel" id="p-lore" data-st="1">
   <div class="dossier">
-    <span class="stamp">CLASSIFIED</span>
-    <p class="d-head">CASE FILE · MOST WANTED #001</p>
+    <span class="stamp">CERTIFIED</span>
+    <p class="d-head">THE LORE · TAPE 002</p>
     <div class="d-row">
-      <img alt="Mugshot of the Don" class="d-photo" width="140" height="140">
+      <img alt="Moggles at the CRT" class="d-photo" width="140" height="140">
       <dl class="d-fields">
-        <dt>ALIAS</dt><dd data-brand>THE DON</dd>
-        <dt>CLASS</dt><dd>Made man</dd>
-        <dt>RIDE</dt><dd>Candy-teal lowrider, hydraulics</dd>
-        <dt>RACKET</dt><dd>Liquid staking</dd>
-        <dt>LAST SEEN</dt><dd>Climbing out of a CRT</dd>
-        <dt>STATUS</dt><dd>Untouchable</dd>
+        <dt>NAME</dt><dd data-brand>MOGGLES</dd>
+        <dt>FROM</dt><dd>Inside a beige CRT</dd>
+        <dt>EYES</dt><dd>One. Rainbow goggles on.</dd>
+        <dt>NUMBER</dt><dd>1,000,000</dd>
+        <dt>STATUS</dt><dd>Sleeping it off</dd>
+        <dt>TICKER</dt><dd data-ticker>$MOGGLES</dd>
         <dt>CA</dt><dd><span data-ca>Coming soon</span></dd>
-        <dt>WANTED</dt><dd class="d-stars">★★★★★</dd>
       </dl>
     </div>
   </div>
 </section>
 
 <section class="panel" id="p-memes" data-st="2">
-  <p class="kick">THE HIDEOUT</p>
-  <h2 class="mid">Evidence locker</h2>
-  <div class="strip-wrap">
-    <div class="strip" id="strip"></div>
-  </div>
+  <p class="kick">CH 03 · THE BACKROOMS</p>
+  <h2 class="mid">Found footage</h2>
+  <div class="strip-wrap"><div class="strip" id="strip"></div></div>
   <div class="strip-ctl">
     <button class="btn btn-ghost small" id="strip-prev" aria-label="Previous memes">&#8249;</button>
     <span>Tap a photo to blow it up</span>
@@ -101,24 +89,28 @@
   </div>
 </section>
 
-<section class="panel" id="p-vault" data-st="3">
-  <p class="kick">THE VAULT</p>
-  <h2 class="mid">How to get made</h2>
+<section class="panel" id="p-plan" data-st="3">
+  <p class="kick">CH 04 · THE TRENCH</p>
+  <h2 class="mid">The plan</h2>
   <ol class="steps">
-    <li><b>Set up a wallet.</b> Any wallet that can hold <span data-ticker>$DON</span>.</li>
+    <li><b>Set up a wallet.</b> Any wallet that can hold <span data-ticker>$MOGGLES</span>.</li>
     <li><b>Wait for the contract.</b> It drops right here, nowhere else.</li>
-    <li><b>Hold.</b> The Don remembers who stayed.</li>
+    <li><b>Buy. Hold. Read the map upside down.</b> Nobody knows where we are. That is the plan.</li>
   </ol>
+</section>
+
+<section class="panel" id="p-chart" data-st="4">
+  <p class="kick">CH 05 · 3 AM</p>
+  <h2 class="mid">Chart check</h2>
   <div class="ca">
     <span class="ca-l">CA</span><code data-ca>Coming soon</code>
     <button class="btn btn-ghost small" id="btn-copy">COPY</button>
   </div>
   <div class="links" id="links"></div>
   <button class="btn btn-ghost small" id="btn-replay">RUN IT BACK &#8634;</button>
-  <p class="disc">No promises, no roadmap, no snitching. <span data-ticker>$DON</span> is a meme with no intrinsic value.</p>
+  <p class="disc">No promises, no roadmap, no financial advice. <span data-ticker>$MOGGLES</span> is a meme with no intrinsic value.</p>
 </section>
 
-<!-- Lightbox -->
 <div id="lightbox" hidden>
   <button class="lb-x btn btn-ghost small" id="lb-close" aria-label="Close">CLOSE &#10005;</button>
   <button class="lb-nav lb-prev" id="lb-prev" aria-label="Previous">&#8249;</button>

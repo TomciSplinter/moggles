@@ -16,8 +16,9 @@ function rr(g, x, y, w, h, r) {
 }
 
 export class StakeScreen {
-  constructor(brand) {
-    this.brand = brand;
+  constructor(brand, ticker = '$TICKER') {
+    this.brand = brand; this.ticker = ticker;
+    this.nice = brand.charAt(0) + brand.slice(1).toLowerCase();
     this.c = document.createElement('canvas'); this.c.width = UI.W; this.c.height = UI.H;
     this.g = this.c.getContext('2d');
     this.tex = new THREE.CanvasTexture(this.c);
@@ -56,7 +57,7 @@ export class StakeScreen {
 
     // title
     g.textAlign = 'center'; g.fillStyle = C.text; g.font = '800 66px Inter, sans-serif';
-    g.fillText('Stake HYPE. Summon the Don.', W / 2, 190);
+    g.fillText(`Stake HYPE. Wake up ${this.nice}.`, W / 2, 190);
     g.fillStyle = C.mute; g.font = '500 31px Inter, sans-serif';
     g.fillText('Type the magic number and see what happens.', W / 2, 248);
     g.textAlign = 'left';
@@ -65,7 +66,7 @@ export class StakeScreen {
     g.fillStyle = C.card; rr(g, 60, 300, 800, 840, 28); g.fill(); g.strokeStyle = C.line; g.lineWidth = 3; g.stroke();
     g.fillStyle = C.teal; g.beginPath(); g.arc(118, 372, 26, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#000'; g.beginPath(); g.arc(118, 372, 9, 0, Math.PI * 2); g.fill();
-    g.fillStyle = C.text; g.font = '800 46px Inter, sans-serif'; g.fillText('$DON', 160, 374);
+    g.fillStyle = C.text; g.font = '800 46px Inter, sans-serif'; g.fillText(this.ticker, 160, 374);
     const stats = [['Price', 'TBA'], ['TVL', '1,000,000'], ['APY', '∞'], ['Vibes', '100%']];
     stats.forEach(([k, v], i) => {
       const x = [100, 250, 500, 650][i];
@@ -118,7 +119,7 @@ export class StakeScreen {
     g.fillStyle = '#0e2d2c'; rr(g, 940, 650, 560, 120, 18); g.fill(); g.strokeStyle = C.teal; g.lineWidth = 3; g.stroke();
     g.fillStyle = C.text; g.font = '700 32px Inter, sans-serif'; g.fillText('Stake with', 968, 696);
     g.fillStyle = C.mute; g.font = '500 26px Inter, sans-serif'; g.fillText('you receive', 968, 740);
-    g.fillStyle = C.teal; g.font = '800 34px Inter, sans-serif'; g.textAlign = 'right'; g.fillText(s.typed.length >= 9 ? '1× THE DON' : '0', 1474, 712); g.textAlign = 'left';
+    g.fillStyle = C.teal; g.font = '800 34px Inter, sans-serif'; g.textAlign = 'right'; g.fillText(s.typed.length >= 9 ? `1× ${this.brand}` : '0', 1474, 712); g.textAlign = 'left';
     g.fillStyle = '#0b2121'; rr(g, 940, 790, 560, 110, 18); g.fill(); g.strokeStyle = '#1b3d3c'; g.lineWidth = 3; g.stroke();
     g.fillStyle = C.mute; g.font = '700 30px Inter, sans-serif'; g.fillText('Swap', 968, 836);
     g.font = '500 24px Inter, sans-serif'; g.fillText('0.25% max slippage', 968, 874);

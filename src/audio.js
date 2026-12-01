@@ -67,6 +67,10 @@ export class Sound {
       case 'nav': this._noise(0.35, 'bandpass', 700, 1.5, 0.25, 0, 0.12); this._tone('sine', 300, 600, 0.2, 0.04); break;
       case 'portal': this._tone('sawtooth', 60, 900, 0.8, 0.12); this._noise(0.5, 'bandpass', 1500, 2, 0.3); break;
       case 'star': this._tone('square', 880, null, 0.07, 0.08); this._tone('square', 1320, null, 0.09, 0.08, 0.08); break;
+      case 'static': this._noise(0.32, 'bandpass', 1600, 0.6, 0.6); this._noise(0.12, 'highpass', 5000, 0.8, 0.3, 0.05); break;
+      case 'honk': this._tone('square', 392, null, 0.18, 0.12); this._tone('square', 494, null, 0.18, 0.1); this._tone('square', 392, null, 0.28, 0.12, 0.24); this._tone('square', 494, null, 0.28, 0.1, 0.24); break;
+      case 'snore': { const f = this._noise(0.9, 'lowpass', 300, 2, 0.5, 0, 0.35); f.frequency.linearRampToValueAtTime(700, this.ctx.currentTime + 0.8); this._tone('sawtooth', 70, 55, 0.8, 0.08, 0.1, 0.3); break; }
+      case 'whistle': this._tone('sine', 1800, 2600, 0.25, 0.14); this._tone('sine', 2600, 1500, 0.45, 0.14, 0.28); break;
       default: break;
     }
   }

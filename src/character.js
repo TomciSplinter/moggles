@@ -105,6 +105,8 @@ export class Don {
     if (opts.chain) this.addChain();
     if (opts.cigar) this.addCigar(opts.scene);
     if (opts.placard) this.addPlacard(opts.placard);
+    if (opts.helmet) this.addHelmet(opts.helmet === true ? 0x55622e : opts.helmet);
+    if (opts.map) this.addMap(opts.map);
     this.root.scale.copy(keep); this.root.updateMatrixWorld(true);
     this.play(opts.anim || 'idle', { fade: 0, offset: Math.random() * 3 });
   }
@@ -185,6 +187,32 @@ export class Don {
       }
       this.smoke = pool;
     }
+  }
+
+  addHelmet(color) {
+    const H = this.proto.H, vs = this.proto.verts, k = H / 1.2;
+    let top = 0; for (const p of vs) if (Math.abs(p.x) < 0.08 && p.y > top) top = p.y;
+    const pts = [[0, 0], [0.33, 0], [0.345, 0.012], [0.33, 0.024], [0.21, 0.03], [0.2, 0.085], [0.16, 0.135], [0.09, 0.162], [0, 0.17]].map(([x, y]) => new THREE.Vector2(x, y));
+    const g = new THREE.LatheGeometry(pts, 18);
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color, emissive: 0x0a0c04 }));
+    m.scale.setScalar(k * 1.08);
+    m.position.set(0.0, top - 0.075 * k, -0.01 * k);
+    m.rotation.set(-0.06, 0, 0.08);
+    this.root.add(m); m.updateMatrixWorld(true);
+    (this.head || this.root).attach(m);
+    this.helmet = m;
+  }
+
+  addMap(tex) {
+    const H = this.proto.H, vs = this.proto.verts, k = H / 1.2;
+    const y = 0.52 * H;
+    const z = frontZ(vs, 0, y, 0.06) + 0.16 * k;
+    const g = new THREE.PlaneGeometry(0.62 * k, 0.46 * k, 4, 1);
+    { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, -Math.abs(p.getX(i)) * 0.18); }
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.15 }));
+    m.position.set(0, y, z); m.rotation.set(-0.75, 0, 0);
+    this.root.add(m); m.updateMatrixWorld(true);
+    (this.chest || this.root).attach(m);
   }
 
   addPlacard([l1, l2]) {
