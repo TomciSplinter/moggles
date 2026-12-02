@@ -86,6 +86,7 @@ export class Sound {
       case 'honk': this._tone('square', 392, null, 0.18, 0.12); this._tone('square', 494, null, 0.18, 0.1); this._tone('square', 392, null, 0.28, 0.12, 0.24); this._tone('square', 494, null, 0.28, 0.1, 0.24); break;
       case 'snore': { const f = this._noise(0.9, 'lowpass', 300, 2, 0.5, 0, 0.35); f.frequency.linearRampToValueAtTime(700, this.ctx.currentTime + 0.8); this._tone('sawtooth', 70, 55, 0.8, 0.08, 0.1, 0.3); break; }
       case 'whistle': this._tone('sine', 1800, 2600, 0.25, 0.14); this._tone('sine', 2600, 1500, 0.45, 0.14, 0.28); break;
+      case 'tink': this._tone('triangle', 2400 + Math.random() * 500, 1700, 0.09, 0.16); this._tone('sine', 5200, null, 0.05, 0.05); this._noise(0.03, 'highpass', 4000, 1, 0.25); break;
       case 'buzz': for (let i = 0; i < 3; i++) { this._tone('square', 118, 112, 0.09, 0.16, i * 0.12); this._noise(0.08, 'lowpass', 260, 2, 0.35, i * 0.12); } break;
       case 'alarm': for (let i = 0; i < 4; i++) { this._tone('square', 1760, null, 0.06, 0.09, i * 0.14); this._tone('square', 1760, null, 0.06, 0.09, i * 0.14 + 0.07); } break;
       case 'cheer': { const f = this._noise(1.1, 'bandpass', 900, 0.7, 0.42, 0, 0.12); f.frequency.linearRampToValueAtTime(1500, this.ctx.currentTime + 0.6); this._noise(0.9, 'bandpass', 2400, 1.2, 0.18, 0.1, 0.1); break; }

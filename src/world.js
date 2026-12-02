@@ -16,7 +16,7 @@ function proxy(parent, w, h, d, pos, kind, extra = {}) {
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const lerpA = (a, b, t) => a + wrapA(b - a) * t;
 const bump = (p, a, b, c, d) => sstep(a, b, p) * (1 - sstep(c, d, p));
-const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _q0 = new THREE.Quaternion();
 
 export function buildWorld(A) {
   const T = A.tex;
@@ -156,91 +156,138 @@ export function buildWorld(A) {
     const cface = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.065), new THREE.MeshBasicMaterial({ map: ccv })); cface.position.z = 0.031; clock.add(cface);
     const phoneGlow = new THREE.PointLight(0x45f0d2, 0, 1.6, 1.6); phoneGlow.position.set(0.18, 0.62, -1.6); s.add(phoneGlow);
 
-    // Moggles in bed: head on the pillow, feet to the camera
-    const hero = don(s, { anim: 'idle' }, V(1.33, 0.56, -1.22), 0, 1.0);
-    const HL = align([
-      { c: 'sleep', p0: 0, p1: 0.25, rt: 1, oy: 0.115, free: true },
-      { c: 'liebed', p0: 0.25, p1: 0.5, t0: 3.0, t1: 0.0, ease: easeIO },
-      { c: 'stand', p0: 0.5, p1: 0.62, t0: 1.4, t1: 3.4, ease: easeIO },
-      { c: 'hop', p0: 0.62, p1: 0.82, t0: 0, t1: 3.6 },
-      { c: 'hop', p0: 0.82, p1: 1, rt: 1, t0: 3.6 },
-    ]);
-    // the crew bursts in from the hallway once he is up
+    // bonesmashing in front of the mirror (the camera is the mirror)
+    const SC = 1.15, HP = V(-0.3, 0, 0.25);
+    const hero = don(s, { anim: 'idle' }, HP, 0, SC);
+    shadow(s, HP.x, HP.z, 1.2, 1.0);
+    const HL = [
+      { c: 'cheer', p0: 0, p1: 0.72, t0: 0.02, t1: 0.02 },
+      { c: 'flex', p0: 0.72, p1: 0.86, t0: 0, t1: 1.0 },
+      { c: 'flex', p0: 0.86, p1: 2, rt: 0.8, t0: 0.4 },
+    ];
+    // the hammer: +z of the group runs from his fist to the head of the hammer
+    const L = 0.5;
+    const hammer = new THREE.Group(); s.add(hammer);
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.017, L, 8), lam({ color: 0x8a5a2a })); handle.rotation.x = Math.PI / 2; handle.position.z = L / 2; hammer.add(handle);
+    const hHead = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.055, 0.055), lam({ color: 0x9aa0aa, emissive: 0x222222 })); hHead.position.z = L; hammer.add(hHead);
+    const spark = new THREE.Sprite(new THREE.SpriteMaterial({ map: DOT, color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); spark.scale.setScalar(0.25); s.add(spark);
+    const stars = [];
+    for (let i = 0; i < 4; i++) { const sp = textSprite('✦', '#ffe680', '400 100px sans-serif'); sp.scale.setScalar(0.12); s.add(sp); stars.push(sp); }
+    // bone density meter floating next to him
+    const mcv = document.createElement('canvas'); mcv.width = 256; mcv.height = 96; const mtx = new THREE.CanvasTexture(mcv); mtx.colorSpace = THREE.SRGBColorSpace;
+    const meter = new THREE.Sprite(new THREE.SpriteMaterial({ map: mtx, transparent: true, depthWrite: false })); meter.scale.set(0.72, 0.27, 1); meter.position.set(HP.x + 0.1, 1.72, HP.z - 0.1); s.add(meter);
+    let mKey = '';
+    function drawMeter(k, full) {
+      const key = Math.round(k * 100) + '|' + full; if (key === mKey) return; mKey = key;
+      const g = mcv.getContext('2d'); g.clearRect(0, 0, 256, 96);
+      g.fillStyle = 'rgba(8,8,16,.78)'; g.fillRect(0, 0, 256, 96);
+      g.fillStyle = '#fff'; g.font = '400 26px VT323, monospace'; g.fillText(full ? 'MOGGING' : 'BONE DENSITY', 12, 30);
+      
+      g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(12, 46, 232, 34);
+      g.fillStyle = full ? '#7dff6a' : '#45f0d2'; g.fillRect(16, 50, 224 * k, 26);
+      g.textAlign = 'right'; g.font = '400 26px VT323, monospace'; g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 4; const pc = '+' + Math.round(k * 1000) + '%'; g.strokeText(pc, 236, 72); g.fillText(pc, 236, 72); g.textAlign = 'left';
+      mtx.needsUpdate = true;
+    }
+    // the crew wanders in to watch
     const d2 = don(s, { anim: 'idle' }, V(0.5, 0, -3.1), 0.56);
     const d3 = don(s, { anim: 'idle' }, V(0.55, 0, -3.6), 0.5);
     const FR = [
-      { d: d2, from: V(0.5, 0, -3.1), to: V(-0.42, 0, -2.3), ry: 0.56, sh: shadow(s, 0, 0), dl: 0 },
-      { d: d3, from: V(0.55, 0, -3.6), to: V(-0.8, 0, -2.85), ry: 0.5, sh: shadow(s, 0, 0), dl: 0.025 },
+      { d: d2, from: V(0.5, 0, -3.1), to: V(-0.42, 0, -2.3), ry: 0.4, sh: shadow(s, 0, 0), dl: 0 },
+      { d: d3, from: V(0.55, 0, -3.6), to: V(-0.85, 0, -2.85), ry: 0.4, sh: shadow(s, 0, 0), dl: 0.025 },
     ];
     const dRun = PROTO.clips.run.duration;
-    const zs = [];
-    for (let i = 0; i < 6; i++) { const sp = textSprite('Z'); s.add(sp); zs.push({ sp, t: i / 6 }); }
-    const bang = textSprite('!', '#ffcc33'); bang.scale.setScalar(0.32); s.add(bang);
-    const bills = new Bills(s, T.bill, 46, { origin: V(1.33, 0.9, -0.9), up: 4.2, side: 3.4, g: 7, floor: 0.02, seed: 11, stagger: 0.5 });
-    const hits = [proxy(s, 0.3, 0.2, 0.3, V(0.2, 0.55, -1.65), 'phone'), proxy(s, 1.6, 1.0, 2.2, V(1.33, 0.9, -0.8), 'bed'), proxy(s, 0.9, 1.6, 0.8, V(-0.42, 0.8, -2.3), 'crew', { d: d2 }), proxy(s, 0.9, 1.6, 0.8, V(-0.78, 0.8, -2.95), 'crew', { d: d3 })];
+    const N = 14, P0 = 0.12, P1 = 0.7;
+    const bills = new Bills(s, T.bill, 46, { origin: V(HP.x, 1.2, HP.z), up: 4.2, side: 3.4, g: 7, floor: 0.02, seed: 11, stagger: 0.5 });
+    const hits = [proxy(s, 0.9, 1.5, 0.8, V(HP.x, 0.75, HP.z), 'hero'), proxy(s, 0.9, 1.6, 0.8, V(-0.42, 0.8, -2.3), 'crew'), proxy(s, 0.9, 1.6, 0.8, V(-0.85, 0.8, -2.85), 'crew')];
     let kick = 0;
+    const F = new THREE.Vector3(), Hd = new THREE.Vector3(), tgt = new THREE.Vector3(), pole = new THREE.Vector3(), shp = new THREE.Vector3(), dA = new THREE.Vector3(), dB = new THREE.Vector3();
+    const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), AX = new THREE.Vector3(0, 0, 1), AY = new THREE.Vector3(0, 1, 0);
     function update(t, dt, p) {
       kick = Math.max(0, kick - dt);
+      // the stock idle swings his hips round; keep to its square-on stretch
       hero.pose(segs(p, t, HL, 0.03));
-      // sink into the mattress while sitting up
-      hero.root.position.y = 0.56 - 0.1 * bump(p, 0.38, 0.47, 0.52, 0.6);
+      hero.root.updateMatrixWorld(true);
+      // where his right cheekbone is
+      hero.head.getWorldPosition(Hd);
+      F.set(Hd.x - 0.2 * SC, Hd.y + 0.02 * SC, Hd.z + 0.26 * SC);
+      // tap rhythm: scroll = swings; f = 0 is the hit
+      const smashing = p < P1 + 0.02;
+      const ph = range(p, P0, P1) * N + (p < P0 ? Math.sin(t * 2) * 0.08 + 0.5 : 0) + (kick > 0 ? t * 6 : 0);
+      const f = ph - Math.floor(ph);
+      const swing = p < P0 ? 0.55 + Math.sin(t * 2) * 0.1 : Math.pow(Math.sin(Math.PI * f), 0.6);
+      // hammer head: at the cheek on the hit, pulled out and back on the wind-up
+      dA.set(-0.35, -0.8, 0.5).normalize(); dB.set(-0.7, -0.55, 0.45).normalize();
+      const dir = dA.lerp(dB, swing).normalize();
+      const reach = L * SC;
+      const headPt = _v3.copy(F).addScaledVector(dir, swing * 0.06).add(_v.set(-0.22 * swing, 0.05 * swing, 0.06 * swing));
+      tgt.copy(headPt).addScaledVector(dir, reach);
+      const armW = 1 - sstep(P1, P1 + 0.04, p);
+      if (armW > 0) {
+        hero.bones.RightArm.getWorldPosition(shp);
+        pole.set(shp.x - 0.35, shp.y - 0.45, shp.z - 0.05);
+        hero.ik('Right', tgt, pole, armW);
+      }
+      // the head takes the hit
+      const hit = smashing && p >= P0 ? Math.max(0, 1 - f / 0.18) : 0;
+      if (hit > 0) {
+        const hb = hero.head; hb.parent.getWorldQuaternion(q1);
+        q2.setFromAxisAngle(AY, 0.18 * hit).multiply(_q0.setFromAxisAngle(AX, -0.08 * hit));
+        hb.quaternion.premultiply(q1).premultiply(q2).premultiply(q1.invert()); hb.updateMatrixWorld(true);
+      }
       hero.update(dt, t);
-      FR.forEach((f, i) => {
-        const k = range(p, 0.5 + f.dl, 0.6 + f.dl), e = easeO(k);
-        const x = lerp(f.from.x, f.to.x, e), z = lerp(f.from.z, f.to.z, e);
-        const dist = Math.hypot(f.to.x - f.from.x, f.to.z - f.from.z) * e;
-        f.d.root.position.set(x, 0, z); f.sh.position.set(x, 0.012, z);
-        f.d.root.rotation.y = lerpA(Math.atan2(f.to.x - f.from.x, f.to.z - f.from.z), f.ry, sstep(0.58 + f.dl, 0.64 + f.dl, p));
-        f.d.root.visible = p > 0.45;
+      // hammer follows the fist
+      hero.bones.RightHand.getWorldPosition(_v2);
+      hammer.visible = p < P1 + 0.03;
+      hammer.position.copy(_v2); hammer.lookAt(headPt); handle.scale.y = Math.max(0.3, _v2.distanceTo(headPt) / L); handle.position.z = L * handle.scale.y / 2; hHead.position.z = L * handle.scale.y;
+      hHead.scale.setScalar(SC);
+      spark.position.copy(F).addScaledVector(dir, 0.04); spark.material.opacity = hit * 0.9; spark.scale.setScalar(0.12 + hit * 0.25);
+      stars.forEach((st, i) => {
+        const a = t * 3 + i * Math.PI / 2, on = sstep(0.45, 0.6, p) * (1 - sstep(P1, P1 + 0.04, p));
+        st.position.set(Hd.x + Math.cos(a) * 0.32, Hd.y + 0.28 + Math.sin(a * 2) * 0.03, Hd.z + Math.sin(a) * 0.32);
+        st.material.opacity = on;
+      });
+      drawMeter(range(p, P0, P1), p > P1);
+      meter.position.y = 1.72 + Math.sin(t * 2) * 0.02;
+      FR.forEach((fr, i) => {
+        const k = range(p, 0.42 + fr.dl, 0.52 + fr.dl), e = easeO(k);
+        const x = lerp(fr.from.x, fr.to.x, e), z = lerp(fr.from.z, fr.to.z, e);
+        const dist = Math.hypot(fr.to.x - fr.from.x, fr.to.z - fr.from.z) * e;
+        fr.d.root.position.set(x, 0, z); fr.sh.position.set(x, 0.012, z);
+        fr.d.root.rotation.y = lerpA(Math.atan2(fr.to.x - fr.from.x, fr.to.z - fr.from.z), fr.ry, sstep(0.5 + fr.dl, 0.56 + fr.dl, p));
+        fr.d.root.visible = p > 0.38;
         const rt = (dist / 1.7) * dRun;
-        f.d.pose(segs(p, t + i * 0.4, [{ c: 'idle', p0: 0, p1: 0.5 + f.dl, rt: 1 }, { c: 'run', p0: 0.5 + f.dl, p1: 0.6 + f.dl, t0: rt, t1: rt, loop: true }, { c: 'cheer', p0: 0.6 + f.dl, p1: 2, rt: 1 }], 0.025));
+        fr.d.pose(segs(p, t + i * 0.4, [{ c: 'idle', p0: 0, p1: 0.42 + fr.dl, rt: 1 }, { c: 'run', p0: 0.42 + fr.dl, p1: 0.52 + fr.dl, t0: rt, t1: rt, loop: true }, { c: 'idle', p0: 0.52 + fr.dl, p1: 0.72, rt: 1 }, { c: 'cheer', p0: 0.72, p1: 2, rt: 1 }], 0.025));
       });
-      // Zzz while asleep
-      const zOn = 1 - sstep(0.2, 0.26, p) + (kick > 0 ? 1 : 0);
-      hero.head.getWorldPosition(_v);
-      zs.forEach((z, i) => {
-        z.t += dt * (kick > 0 ? 1.2 : 0.3); if (z.t > 1) z.t -= 1;
-        const u = z.t;
-        z.sp.position.set(_v.x + 0.1 + Math.sin(u * 5 + i) * 0.1, _v.y + 0.15 + u * 0.8, _v.z + 0.05 - u * 0.2);
-        z.sp.scale.setScalar(0.07 + u * 0.14);
-        z.sp.material.opacity = Math.sin(u * Math.PI) * 0.85 * Math.min(1, zOn);
-      });
-      const bk = bump(p, 0.36, 0.39, 0.5, 0.55);
-      bang.position.set(_v.x, _v.y + 0.42 + Math.sin(t * 9) * 0.02, _v.z); bang.material.opacity = bk; bang.scale.setScalar(0.3 * (0.6 + 0.4 * sstep(0.36, 0.4, p)));
-      // phone buzzes
-      const lit = p > 0.12 && p < 0.62;
-      const n = Math.floor(range(p, 0.12, 0.4) * 5) + (lit ? 1 : 0);
-      drawPhone(n, lit);
-      const buzz = bump(p, 0.12, 0.13, 0.42, 0.46) * (Math.sin(p * 220) > 0.2 ? 1 : 0.15);
-      phone.position.x = 0.16 + Math.sin(t * 90) * 0.004 * buzz; phone.rotation.y = 0.35 + Math.sin(t * 70) * 0.06 * buzz;
-      clock.position.x = 0.3 + Math.sin(t * 80 + 1) * 0.004 * bump(p, 0.32, 0.33, 0.44, 0.47);
-      phoneGlow.intensity = lit ? 1.4 + buzz * 1.2 : 0;
-      bills.set((p - 0.64) * 9);
+      drawPhone(0, false);
+      bills.set((p - 0.73) * 9);
     }
+    const cues = [];
+    for (let i = 1; i <= N; i++) cues.push([P0 + (P1 - P0) * (i / N), 'tink']);
+    cues.push([0.73, 'cash'], [0.74, 'cheer']);
     return {
-      id: 'home', name: 'BEDROOM', scene: s, hits, update,
-      tap: (h) => { const k = h.userData.kind; if (k === 'phone') return 'buzz'; if (k === 'bed') { kick = 2; return 'snore'; } return 'pop'; },
+      id: 'home', name: 'BEDROOM', scene: s, hits, update, hero,
+      tap: (h) => { if (h.userData.kind === 'hero') { kick = 0.5; return 'tink'; } return 'pop'; },
       path: new CamPath([
-        [0.0, [-0.55, 1.8, 2.15], [1.25, 0.68, -1.0], 52],
-        [0.16, [0.15, 1.4, 0.95], [1.3, 0.72, -1.15], 50],
-        [0.32, [0.3, 1.18, 0.25], [1.2, 0.8, -1.4], 48],
-        [0.5, [-0.25, 1.32, 1.25], [1.15, 1.02, -1.0], 52],
-        [0.66, [-0.95, 1.45, 2.2], [0.35, 1.05, -1.4], 56],
-        [1.0, [-1.15, 1.5, 2.5], [0.25, 1.0, -1.4], 56],
+        [0.0, [0.25, 1.45, 2.6], [-0.35, 1.0, 0.0], 50],
+        [0.14, [0.1, 1.38, 2.05], [-0.4, 1.05, 0.0], 46],
+        [0.42, [0.0, 1.36, 2.0], [-0.4, 1.08, 0.0], 46],
+        [0.62, [0.35, 1.38, 2.15], [-0.4, 1.0, -0.2], 50],
+        [0.8, [0.6, 1.45, 2.55], [-0.45, 1.0, -0.6], 54],
+        [1.0, [0.65, 1.5, 2.75], [-0.45, 1.0, -0.6], 54],
       ]),
       ppath: new CamPath([
-        [0.0, [-0.55, 1.75, 2.9], [0.75, 0.7, -1.2], 56],
-        [0.16, [-0.1, 1.45, 1.75], [1.05, 0.7, -1.2], 54],
-        [0.32, [0.2, 1.3, 1.0], [1.2, 0.78, -1.35], 54],
-        [0.5, [-0.2, 1.45, 1.8], [0.95, 1.0, -1.05], 54],
-        [0.7, [-0.55, 1.62, 2.8], [0.35, 1.0, -1.4], 58],
-        [1.0, [-0.6, 1.66, 3.0], [0.3, 0.98, -1.4], 58],
+        [0.0, [0.1, 1.55, 3.1], [-0.3, 0.95, 0.0], 54],
+        [0.14, [-0.1, 1.4, 2.1], [-0.35, 1.05, 0.1], 50],
+        [0.42, [-0.25, 1.32, 1.8], [-0.38, 1.08, 0.1], 48],
+        [0.62, [0.25, 1.45, 2.6], [-0.38, 1.0, -0.2], 54],
+        [0.8, [0.45, 1.6, 3.3], [-0.42, 0.95, -0.6], 58],
+        [1.0, [0.5, 1.62, 3.5], [-0.42, 0.95, -0.6], 58],
       ]),
-      arrival: { pos: V(-0.3, 2.3, 2.4), look: V(0.9, 0.8, -1.1) },
-      captions: [[0.27, 0.42, '<i>*bzzz*</i>'], [0.62, 0.78, 'HE’S UP.']],
-      music: (p) => ({ cut: p < 0.45 ? 650 : 650 + 19000 * ((p - 0.45) / 0.17) ** 2, vol: p < 0.45 ? 0.55 : 1 }),
-      panels: [['p-home', -1, 0.1], ['p-lore', 0.82, 2]],
-      cues: [[0.13, 'buzz'], [0.2, 'buzz'], [0.27, 'buzz'], [0.33, 'alarm'], [0.37, 'pop'], [0.55, 'whoosh'], [0.64, 'cash'], [0.66, 'cheer']],
+      arrival: { pos: V(0.4, 2.2, 3.2), look: V(-0.35, 1.0, 0.0) },
+      captions: [[0.13, 0.3, 'bonesmashing.'], [0.73, 0.82, 'MOGGING.']],
+      music: (p) => ({ cut: p < 0.62 ? 900 + 2500 * range(p, 0.1, 0.62) : 3400 + 16600 * range(p, 0.62, 0.74), vol: p < 0.62 ? 0.6 : 1, bass: p > 0.72 ? 6 : 0 }),
+      panels: [['p-home', -1, 0.1], ['p-lore', 0.84, 2]],
+      cues,
     };
   }
 
