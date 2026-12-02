@@ -87,7 +87,7 @@ addEventListener('resize', resize); resize();
 
 /* ---------- loading ---------- */
 const A = { tex: {}, ticker: CONFIG.ticker };
-const TEX = ['stucco', 'asphalt', 'sidewalk', 'wall_yellow', 'carpet', 'facade_pink', 'facade_pawn', 'bill', 'sky_void', 'sky_day', 'mud', 'planks', 'burlap', 'wood_floor', 'map', 'sheet', 'meme1', 'meme3', 'meme5', 'meme7'];
+const TEX = ['stucco', 'asphalt', 'sidewalk', 'wall_yellow', 'carpet', 'facade_pink', 'facade_pawn', 'bill', 'sky_void', 'sky_day', 'mud', 'planks', 'burlap', 'wood_floor', 'map', 'sheet', 'meme1', 'meme3', 'meme5', 'meme7', 'gym_poster1', 'gym_poster2'];
 const MODEL_TEX = ['char_tex', 'car_tex'];
 const GLB = [['don', 'char.json'], ['anims', 'anims.json'], ['car', 'car.json']];
 const sound = new Sound();

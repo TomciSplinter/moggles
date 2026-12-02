@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makeSky, canvasTex, blob, softDot } from './fx.js';
+import { makeSky, canvasTex, blob, softDot, neonTex, signMesh } from './fx.js';
 import { Don } from './character.js';
 import { segs, CamPath, sstep, range, lerp, easeIO, easeO, easeI, rng, Bills } from './tl.js';
 
@@ -410,7 +410,7 @@ export function buildWorld(A) {
   }
 
   /* =========================================================
-     CH 03 · THE TRENCH — lost with the map, the sarge blows the
+     CH 03 · IN THE TRENCHES — lost with the map, the sarge blows the
      whistle, a green candle goes up and they go over the top
      ========================================================= */
   function trench() {
@@ -559,7 +559,7 @@ export function buildWorld(A) {
       glowG.position.set(FX, fy, FZ); glowG.intensity = flare.visible ? 40 * sstep(0.46, 0.53, p) : 0;
     }
     return {
-      id: 'plan', name: 'THE TRENCH', scene: s, sky, hits, update,
+      id: 'plan', name: 'IN THE TRENCHES', scene: s, sky, hits, update,
       tap: (h) => { kick = 0.6; return 'whistle'; },
       path: new CamPath([
         [0.0, [-0.75, 1.1, 3.7], [0.5, 0.95, -5.0], 54],
@@ -589,7 +589,182 @@ export function buildWorld(A) {
   }
 
   /* =========================================================
-     CH 04 · THE BLOCK — one Moggles, one lowrider: cruise,
+     CH 04 · THE GYM — one rep per scroll, the bar keeps getting
+     heavier, then he drops it and flexes on everyone
+     ========================================================= */
+  function gym() {
+    const s = new THREE.Scene(); s.background = new THREE.Color(0x0c0a12);
+    s.fog = new THREE.Fog(0x0c0a12, 9, 22);
+    const hemi = new THREE.HemisphereLight(0xd8d4ff, 0x2a2030, 1.15); s.add(hemi);
+    const key = new THREE.DirectionalLight(0xfff0e0, 1.5); key.position.set(2, 5, 4); s.add(key);
+    const pinkL = new THREE.PointLight(0xff3d8b, 6, 7, 1.6); pinkL.position.set(-1.6, 2.6, -2.8); s.add(pinkL);
+    const tealL = new THREE.PointLight(0x45f0d2, 5, 7, 1.6); tealL.position.set(1.8, 2.6, -2.8); s.add(tealL);
+    const X0 = -4.2, X1 = 4.2, Z0 = -3.6, Z1 = 5, H = 3.4;
+    const rubT = canvasTex(256, 256, (g) => {
+      g.fillStyle = '#1b1b20'; g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 2600; i++) { const c = 40 + Math.random() * 50; g.fillStyle = `rgba(${c},${c},${c + 8},.55)`; g.fillRect(Math.random() * 256, Math.random() * 256, 1.5, 1.5); }
+      g.strokeStyle = '#0c0c10'; g.lineWidth = 3; g.strokeRect(0, 0, 256, 256);
+    }, { repeat: true });
+    const fl = plane(X1 - X0, Z1 - Z0, lam({ map: rep(rubT, 8, 8) }), s); fl.rotation.x = -Math.PI / 2; fl.position.z = (Z0 + Z1) / 2;
+    const conT = canvasTex(256, 256, (g) => {
+      g.fillStyle = '#3a3646'; g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.05})`; g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2); }
+      g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2; for (let y = 0; y < 256; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke(); }
+    }, { repeat: true });
+    const WM = lam({ map: rep(conT, 4, 2) });
+    const bw = plane(X1 - X0, H, WM, s); bw.position.set(0, H / 2, Z0);
+    const lw = plane(Z1 - Z0, H, WM, s); lw.rotation.y = Math.PI / 2; lw.position.set(X0, H / 2, (Z0 + Z1) / 2);
+    const rw = plane(Z1 - Z0, H, WM, s); rw.rotation.y = -Math.PI / 2; rw.position.set(X1, H / 2, (Z0 + Z1) / 2);
+    const ce = plane(X1 - X0, Z1 - Z0, lam({ color: 0x141218 }), s); ce.rotation.x = Math.PI / 2; ce.position.set(0, H, (Z0 + Z1) / 2);
+    // mirror wall + stripe
+    const mirror = plane(6.4, 1.5, new THREE.MeshPhongMaterial({ color: 0x8a90a8, shininess: 120, specular: 0xffffff }), s); mirror.position.set(0, 1.15, Z0 + 0.02);
+    box(8.4, 0.12, 0.04, new THREE.MeshBasicMaterial({ color: 0xff3d8b }), 0, 0.32, Z0 + 0.03, s);
+    box(8.4, 0.06, 0.04, new THREE.MeshBasicMaterial({ color: 0x45f0d2 }), 0, 0.2, Z0 + 0.03, s);
+    const sign = signMesh(neonTex('MOGGLES GYM', { color: '#ff3d8b' }), 3.2, 0.8, 1.7); sign.position.set(0, 2.55, Z0 + 0.04); s.add(sign);
+    for (const [x, z] of [[-2.6, -1.2], [0, -1.2], [2.6, -1.2], [-2.6, 1.6], [0, 1.6], [2.6, 1.6]]) {
+      const l = box(1.6, 0.05, 0.18, new THREE.MeshBasicMaterial({ color: 0xf4f0ff }), x, H - 0.03, z, s); l.material.color.multiplyScalar(1.05);
+    }
+    // posters on the side walls
+    const posterM = (tx) => lam({ map: tx, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 0.12 });
+    if (T.gym_poster1) { const pp = plane(0.95, 1.41, posterM(T.gym_poster1), s); pp.rotation.y = Math.PI / 2; pp.position.set(X0 + 0.02, 1.7, -1.6); }
+    if (T.gym_poster2) { const pp = plane(0.95, 1.41, posterM(T.gym_poster2), s); pp.rotation.y = -Math.PI / 2; pp.position.set(X1 - 0.02, 1.7, -1.4); }
+    // kit: platform, rack, bench, dumbbell rack
+    const steel = lam({ color: 0x2b2b33 }), chrome = lam({ color: 0xc8ccd8, emissive: 0x222228 });
+    box(2.8, 0.05, 2.0, lam({ map: rep(T.planks || T.wood_floor, 2, 1), color: 0xd8b48a }), 0, 0.025, -0.55, s);
+    const rack = new THREE.Group(); rack.position.set(-2.8, 0, -2.6); s.add(rack);
+    for (const [x, z] of [[-0.55, -0.4], [0.55, -0.4], [-0.55, 0.4], [0.55, 0.4]]) box(0.08, 2.4, 0.08, steel, x, 1.2, z, rack);
+    for (const y of [2.38, 0.1]) { box(1.2, 0.08, 0.08, steel, 0, y, -0.4, rack); box(1.2, 0.08, 0.08, steel, 0, y, 0.4, rack); }
+    const bench = new THREE.Group(); bench.position.set(2.7, 0, -0.4); bench.rotation.y = 0.3; s.add(bench);
+    box(0.36, 0.08, 1.3, lam({ color: 0x8a1a3a }), 0, 0.46, 0, bench); box(0.08, 0.42, 0.08, steel, 0, 0.21, -0.5, bench); box(0.08, 0.42, 0.08, steel, 0, 0.21, 0.5, bench);
+    const dbRack = new THREE.Group(); dbRack.position.set(1.7, 0, -3.25); s.add(dbRack);
+    box(2.4, 0.06, 0.45, steel, 0, 0.5, 0, dbRack); box(2.4, 0.06, 0.45, steel, 0, 0.85, 0, dbRack);
+    for (const x of [-1.15, 1.15]) box(0.06, 0.9, 0.45, steel, x, 0.45, 0, dbRack);
+    const dbGeo = new THREE.CylinderGeometry(0.07, 0.07, 0.07, 10); dbGeo.rotateZ(Math.PI / 2);
+    for (let i = 0; i < 10; i++) for (const y of [0.6, 0.95]) { const g = new THREE.Group(); g.position.set(-1.05 + i * 0.23, y, 0); dbRack.add(g); const a = new THREE.Mesh(dbGeo, steel); a.position.x = -0.07; const b = a.clone(); b.position.x = 0.07; g.add(a, b); }
+    // the barbell: a bar plus plates that get added as the reps go up
+    const PL = [0xd8343c, 0x2f62d8, 0xf2c230, 0x3dbb5a, 0xd8343c, 0x2f62d8];
+    const bar = new THREE.Group(); s.add(bar);
+    const barM = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 2.0, 10), chrome); barM.rotation.z = Math.PI / 2; bar.add(barM);
+    const plates = [];
+    for (const side of [-1, 1]) {
+      box(0.04, 0.07, 0.07, chrome, side * 0.6, 0, 0, bar);
+      for (let i = 0; i < 6; i++) {
+        const r0 = 0.24 - i * 0.012;
+        const pm = new THREE.Mesh(new THREE.CylinderGeometry(r0, r0, 0.055, 22), lam({ color: PL[i], emissive: PL[i], emissiveIntensity: 0.12 }));
+        pm.rotation.z = Math.PI / 2; pm.position.x = side * (0.66 + i * 0.062); bar.add(pm); plates.push({ pm, i });
+      }
+    }
+    const SC = 1.2, HP = V(0, 0.05, -0.55);
+    const hero = don(s, { anim: 'idle' }, HP, 0, SC);
+    shadow(s, HP.x, HP.z, 1.4, 1.1, 0.055);
+    const dHP = PROTO.clips.highpull.duration;
+    const NREP = 8, P0 = 0.1, P1 = 0.7;
+    // the crew working out around him
+    const crew = [
+      { d: don(s, { anim: 'idle' }, V(-2.25, 0, -1.3), 0.45), clip: 'curl', rt: 1, db: true },
+      { d: don(s, { anim: 'idle' }, V(2.2, 0, -1.9), -0.45), clip: 'squat', rt: 0.9, bar: true },
+      { d: don(s, { anim: 'idle' }, V(-1.2, 0, -2.6), 0.15), clip: 'jacks', rt: 1 },
+      { d: don(s, { anim: 'idle' }, V(1.05, 0, -2.8), -0.2), clip: 'kettle', rt: 0.9, kb: true },
+    ];
+    crew.forEach((c) => shadow(s, c.d.root.position.x, c.d.root.position.z, 1.0, 0.8));
+    const dbM = new THREE.Group(); const mkDb = () => { const g = new THREE.Group(); const h = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.2, 6), chrome); h.rotation.z = Math.PI / 2; g.add(h); for (const x of [-0.09, 0.09]) { const w = new THREE.Mesh(dbGeo, steel); w.position.x = x; w.scale.setScalar(0.9); g.add(w); } s.add(g); return g; };
+    const dbs = [mkDb(), mkDb()];
+    const cBar = new THREE.Group(); { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.4, 8), chrome); m.rotation.z = Math.PI / 2; cBar.add(m); for (const x of [-0.55, 0.55]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.05, 18), lam({ color: 0x2b2b33 })); w.rotation.z = Math.PI / 2; w.position.x = x; cBar.add(w); } } s.add(cBar);
+    const kb = new THREE.Group(); { const ball = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), steel); ball.position.y = -0.1; kb.add(ball); const hd = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 6, 12, Math.PI), steel); kb.add(hd); } s.add(kb);
+    // counter floating above him
+    const ccv = document.createElement('canvas'); ccv.width = 256; ccv.height = 112; const ctx2 = new THREE.CanvasTexture(ccv); ctx2.colorSpace = THREE.SRGBColorSpace;
+    const counter = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctx2, transparent: true, depthWrite: false })); counter.scale.set(0.72, 0.32, 1); counter.position.set(HP.x + 0.85, 1.45, HP.z + 0.35); s.add(counter);
+    let cKey = '';
+    function drawCounter(rep, lbs, pr) {
+      const key = rep + '|' + lbs + '|' + pr; if (key === cKey) return; cKey = key;
+      const g = ccv.getContext('2d'); g.clearRect(0, 0, 256, 112);
+      g.fillStyle = 'rgba(8,8,16,.8)'; g.fillRect(0, 0, 256, 112);
+      g.font = '400 30px VT323, monospace'; g.fillStyle = pr ? '#7dff6a' : '#fff'; g.fillText(pr ? 'NEW PR' : 'REP ' + rep + ' / ' + NREP, 12, 34);
+      g.font = '400 36px VT323, monospace'; g.fillStyle = pr ? '#7dff6a' : '#ffe680'; g.fillText(lbs.toLocaleString('en-US') + ' LBS', 12, 84);
+      ctx2.needsUpdate = true;
+    }
+    const dust = [];
+    for (let i = 0; i < 18; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: DOT, color: 0xffffff, transparent: true, depthWrite: false, opacity: 0 })); s.add(sp); dust.push({ sp, a: (i / 18) * Math.PI * 2, r: 0.4 + (i % 3) * 0.25 }); }
+    const hits = [proxy(s, 1.0, 1.6, 1.0, V(HP.x, 0.8, HP.z), 'hero'), ...crew.map((c) => proxy(c.d.root, 0.9, 1.5, 0.9, V(0, 0.75, 0), 'crew'))];
+    let kick = 0, dropY = 0;
+    const L = new THREE.Vector3(), R = new THREE.Vector3(), M = new THREE.Vector3(), Dv = new THREE.Vector3(), XA = new THREE.Vector3(1, 0, 0), q = new THREE.Quaternion();
+    const barRest = V(HP.x, 0.27, HP.z + 0.32), barDrop = new THREE.Vector3();
+    function update(t, dt, p) {
+      kick = Math.max(0, kick - dt);
+      // reps: one full Sumo high pull per step of scroll
+      const ph = range(p, P0, P1) * NREP;
+      const rep = Math.min(NREP, Math.floor(ph + 1e-6));
+      const f = ph - Math.floor(ph);
+      const tPull = p < P0 ? 0.02 : p >= P1 ? dHP * 0.98 : f * dHP * 0.98;
+      hero.pose(segs(p, t, [
+        { c: 'cheer', p0: 0, p1: P0 - 0.03, t0: 0.02, t1: 0.02 },
+        { c: 'highpull', p0: P0 - 0.03, p1: P1 + 0.01, t0: tPull, t1: tPull },
+        { c: 'flex', p0: P1 + 0.01, p1: 0.84, t0: 0, t1: 1.0 },
+        { c: 'cheer', p0: 0.84, p1: 2, rt: 1 },
+      ], 0.02));
+      hero.update(dt, t);
+      hero.root.updateMatrixWorld(true);
+      // bar sits on the floor, then in his hands, then gets dropped
+      hero.bones.LeftHand.getWorldPosition(L); hero.bones.RightHand.getWorldPosition(R);
+      M.addVectors(L, R).multiplyScalar(0.5); Dv.subVectors(L, R).normalize();
+      const grip = sstep(P0 - 0.03, P0, p) * (1 - sstep(P1, P1 + 0.005, p));
+      if (p < P1) { bar.position.lerpVectors(barRest, M, grip); q.setFromUnitVectors(XA, Dv); bar.quaternion.identity().slerp(q, grip); barDrop.copy(bar.position); }
+      else {
+        const k = range(p, P1, P1 + 0.05), y = Math.max(barRest.y, barDrop.y - 4.5 * k * k) + Math.abs(Math.sin(k * 14)) * 0.06 * (1 - k);
+        bar.position.set(barRest.x, y, barRest.z); bar.quaternion.identity();
+      }
+      const nPlates = 1 + Math.min(5, Math.floor((rep / NREP) * 6));
+      plates.forEach((pl) => (pl.pm.visible = pl.i < nPlates));
+      const lbs = p >= P1 ? 1000000 : Math.round(135 + Math.pow(range(p, P0, P1), 3) * 999865);
+      drawCounter(Math.min(NREP, rep + (p >= P0 ? 1 : 0)), lbs, p >= P1);
+      counter.position.y = 1.45 + Math.sin(t * 2) * 0.02;
+      // chalk / dust burst when the bar hits the floor
+      const dk = range(p, P1 + 0.015, P1 + 0.12);
+      dust.forEach((d) => { const rr = d.r * (0.3 + dk * 1.6); d.sp.position.set(barRest.x + Math.cos(d.a) * rr, 0.15 + dk * 0.5 * (0.6 + d.r), barRest.z + Math.sin(d.a) * rr * 0.6); d.sp.scale.setScalar(0.25 + dk * 0.6); d.sp.material.opacity = dk > 0 && dk < 1 ? (1 - dk) * 0.55 : 0; });
+      // crew
+      const hype = sstep(P1 + 0.02, P1 + 0.06, p);
+      crew.forEach((c, i) => {
+        c.d.pose([{ c: c.clip, t: t * c.rt + i * 0.7, w: 1 - hype, loop: true }, { c: 'cheer', t: t + i * 0.3, w: hype, loop: true }]);
+        c.d.root.updateMatrixWorld(true);
+        const lh = c.d.bones.LeftHand.getWorldPosition(_v), rh = c.d.bones.RightHand.getWorldPosition(_v2);
+        if (c.db) { dbs[0].position.copy(lh); dbs[1].position.copy(rh); dbs[0].quaternion.copy(c.d.bones.LeftHand.getWorldQuaternion(q)); dbs[1].quaternion.copy(c.d.bones.RightHand.getWorldQuaternion(q)); dbs.forEach((g) => (g.visible = hype < 0.5)); }
+        if (c.bar) { cBar.position.addVectors(lh, rh).multiplyScalar(0.5); cBar.quaternion.setFromUnitVectors(XA, _v3.subVectors(lh, rh).normalize()); cBar.visible = hype < 0.5; }
+        if (c.kb) { kb.position.addVectors(lh, rh).multiplyScalar(0.5); kb.visible = hype < 0.5; }
+      });
+      pinkL.intensity = 6 + hype * 6 * (Math.sin(t * 8) > 0 ? 1 : 0.3); tealL.intensity = 5 + hype * 6 * (Math.sin(t * 8) > 0 ? 0.3 : 1);
+      if (kick > 0) hero.root.position.y = HP.y + Math.abs(Math.sin(kick * 10)) * 0.05; else hero.root.position.y = HP.y;
+    }
+    const cues = [];
+    for (let i = 1; i <= NREP; i++) { const at = P0 + ((P1 - P0) * (i - 0.5)) / NREP; cues.push([at, 'grunt']); cues.push([P0 + ((P1 - P0) * i) / NREP - 0.004, 'clank']); }
+    cues.push([P1 + 0.01, 'drop'], [P1 + 0.03, 'cheer']);
+    return {
+      id: 'gym', name: 'THE GYM', scene: s, hits, update,
+      tap: (h) => { kick = 0.6; return h.userData.kind === 'hero' ? 'grunt' : 'pop'; },
+      path: new CamPath([
+        [0.0, [0.4, 1.45, 3.6], [0.0, 0.95, -1.0], 50],
+        [0.12, [1.1, 1.1, 2.6], [0.25, 0.9, -0.6], 46],
+        [0.4, [-0.9, 1.2, 2.6], [0.2, 0.95, -0.6], 46],
+        [0.62, [0.15, 1.0, 2.55], [0.1, 1.0, -0.6], 48],
+        [0.78, [0.6, 1.5, 3.6], [0.0, 1.0, -1.2], 54],
+        [1.0, [0.7, 1.6, 4.1], [0.0, 1.0, -1.3], 56],
+      ]),
+      ppath: new CamPath([
+        [0.0, [0.3, 1.6, 4.6], [0.0, 0.95, -1.0], 54],
+        [0.12, [0.8, 1.2, 3.3], [0.0, 0.9, -0.6], 52],
+        [0.4, [-0.8, 1.3, 3.2], [0.0, 0.95, -0.6], 52],
+        [0.62, [0.0, 1.0, 3.0], [0.0, 1.05, -0.6], 54],
+        [0.78, [0.5, 1.7, 4.6], [0.0, 1.0, -1.2], 58],
+        [1.0, [0.6, 1.75, 5.0], [0.0, 1.0, -1.3], 58],
+      ]),
+      captions: [[0.12, 0.3, 'light weight.'], [0.72, 0.84, 'PR.']],
+      music: (p) => ({ cut: p < P0 ? 2500 : 20000, vol: p < P0 ? 0.7 : 1, bass: p > P0 ? 7 : 2 }),
+      panels: [],
+      cues,
+    };
+  }
+
+  /* =========================================================
+     CH 05 · THE BLOCK — one Moggles, one lowrider: cruise,
      wave at the people, hit the switch
      ========================================================= */
   function street() {
@@ -735,7 +910,7 @@ export function buildWorld(A) {
   }
 
   /* =========================================================
-     CH 05 · 3 AM — the chart wakes up, so does he
+     CH 06 · 3 AM — the chart wakes up, so does he
      ========================================================= */
   function lateNight() {
     const s = new THREE.Scene(); s.background = new THREE.Color(0x070a18);
@@ -876,6 +1051,6 @@ export function buildWorld(A) {
     };
   }
 
-  const stations = [bedroom(), backrooms(), trench(), street(), lateNight()];
+  const stations = [bedroom(), backrooms(), trench(), gym(), street(), lateNight()];
   return { stations };
 }
