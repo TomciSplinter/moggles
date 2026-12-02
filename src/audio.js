@@ -10,7 +10,12 @@ export class Sound {
     try {
       const AC = window.AudioContext || window.webkitAudioContext; this.ctx = new AC();
       this.master = this.ctx.createGain(); this.master.gain.value = 0.9; this.master.connect(this.ctx.destination);
-      this.musicGain = this.ctx.createGain(); this.musicGain.gain.value = 0.0; this.musicGain.connect(this.master);
+      this.musicGain = this.ctx.createGain(); this.musicGain.gain.value = 0.0;
+      // scene mood: low-pass (muffled when asleep / in the dark), low shelf, level
+      this.moodLP = this.ctx.createBiquadFilter(); this.moodLP.type = 'lowpass'; this.moodLP.frequency.value = 20000; this.moodLP.Q.value = 0.7;
+      this.moodLS = this.ctx.createBiquadFilter(); this.moodLS.type = 'lowshelf'; this.moodLS.frequency.value = 160; this.moodLS.gain.value = 0;
+      this.moodVol = this.ctx.createGain(); this.moodVol.gain.value = 1;
+      this.musicGain.connect(this.moodLP); this.moodLP.connect(this.moodLS); this.moodLS.connect(this.moodVol); this.moodVol.connect(this.master);
       this.sfx = this.ctx.createGain(); this.sfx.gain.value = 0.55; this.sfx.connect(this.master);
       const len = this.ctx.sampleRate * 1.0; this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
       const d = this.noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
@@ -24,6 +29,16 @@ export class Sound {
     this.musicSrc = s;
     const g = this.musicGain.gain; g.cancelScheduledValues(this.ctx.currentTime); g.setValueAtTime(0, this.ctx.currentTime); g.linearRampToValueAtTime(this.muted ? 0 : vol, this.ctx.currentTime + 2.5);
     this.musicVol = vol;
+  }
+  mood(m) {
+    if (!this.ctx || !this.moodLP) return;
+    const cut = m ? Math.max(200, Math.min(20000, m.cut ?? 20000)) : 20000, vol = m ? (m.vol ?? 1) : 1, bass = m ? (m.bass ?? 0) : 0;
+    const key = `${Math.round(cut / 50)}|${vol.toFixed(2)}|${bass}`;
+    if (key === this._moodKey) return; this._moodKey = key;
+    const n = this.ctx.currentTime;
+    this.moodLP.frequency.setTargetAtTime(cut, n, 0.18);
+    this.moodVol.gain.setTargetAtTime(vol, n, 0.25);
+    this.moodLS.gain.setTargetAtTime(bass, n, 0.3);
   }
   duck(to = 0.15, back = 1.2) {
     if (!this.ctx || !this.musicSrc || this.muted) return;

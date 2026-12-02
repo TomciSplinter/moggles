@@ -237,7 +237,8 @@ export function buildWorld(A) {
         [1.0, [-0.6, 1.66, 3.0], [0.3, 0.98, -1.4], 58],
       ]),
       arrival: { pos: V(-0.3, 2.3, 2.4), look: V(0.9, 0.8, -1.1) },
-      captions: [[0.11, 0.25, '<b>MOGGLES:</b> zzz… five more minutes.'], [0.25, 0.4, '<i>*bzzz bzzz*</i> 1,000,000 notifications.'], [0.4, 0.6, '<b>MOGGLES:</b> wait. WAIT.'], [0.6, 0.8, '<b>THE CREW:</b> HE’S UP! HE’S UP!']],
+      captions: [[0.27, 0.42, '<i>*bzzz*</i>'], [0.62, 0.78, 'HE’S UP.']],
+      music: (p) => ({ cut: p < 0.45 ? 650 : 650 + 19000 * ((p - 0.45) / 0.17) ** 2, vol: p < 0.45 ? 0.55 : 1 }),
       panels: [['p-home', -1, 0.1], ['p-lore', 0.82, 2]],
       cues: [[0.13, 'buzz'], [0.2, 'buzz'], [0.27, 'buzz'], [0.33, 'alarm'], [0.37, 'pop'], [0.55, 'whoosh'], [0.64, 'cash'], [0.66, 'cheer']],
     };
@@ -354,7 +355,8 @@ export function buildWorld(A) {
       tap: (h) => { if (h.userData.kind === 'ent') { kick = 0.4; return 'static'; } return 'pop'; },
       cam: (p, pos, look) => { pos.copy(cp); look.copy(cl); return 56; },
       fx: () => ({ glitch: fxG, noise: fxN }),
-      captions: [[0.02, 0.12, 'Took a shortcut through the backrooms.'], [0.14, 0.42, '<b>MOGGLES:</b> shh… Level 0. Nobody’s here.'], [0.45, 0.58, '<b>MOGGLES:</b> …hello?'], [0.6, 0.69, '<i>*the lights start to hum*</i>'], [0.7, 0.88, 'RUN.']],
+      captions: [[0.46, 0.57, '…hello?'], [0.71, 0.84, 'RUN.']],
+      music: (p) => (p < 0.55 ? { cut: 1100, vol: 0.6 } : p < 0.69 ? { cut: 320, vol: 0.25 } : { cut: 20000, vol: 1.05 }),
       panels: [['p-memes', 0.88, 2]],
       cues: [[0.48, 'flicker'], [0.565, 'flicker'], [0.6, 'sting'], [0.63, 'flicker'], [0.66, 'flicker'], [0.69, 'whoosh'], [0.93, 'static']],
     };
@@ -532,7 +534,8 @@ export function buildWorld(A) {
         [0.8, [-1.6, 4.4, 4.4], [5.5, 1.8, -3.2], 58],
         [1.0, [-1.8, 5.8, 5.8], [9.5, 2.0, -5.2], 56],
       ]),
-      captions: [[0.02, 0.12, 'Reading the roadmap.'], [0.12, 0.3, '<b>SARGE:</b> …does anyone know where we are?'], [0.3, 0.45, '<b>SARGE:</b> OVER THE TOP, LADS!'], [0.47, 0.6, 'The signal. One green candle.'], [0.62, 0.86, 'CHAAARGE!']],
+      captions: [[0.31, 0.43, 'OVER THE TOP!']],
+      music: (p) => (p < 0.31 ? { cut: 1300, vol: 0.6 } : { cut: Math.min(20000, 1300 + 19000 * (p - 0.31) / 0.2), vol: 1 }),
       panels: [['p-plan', 0.88, 2]],
       cues: [[0.31, 'whistle'], [0.465, 'flare'], [0.6, 'charge'], [0.64, 'whoosh']],
     };
@@ -677,7 +680,8 @@ export function buildWorld(A) {
       tap: () => { hopKick = 1.6; return 'hydraulic'; },
       hop: () => { hopKick = 1.6; },
       cam: (p, pos, look, portrait) => { pos.copy(camP); look.copy(camL); if (portrait) { _v.subVectors(pos, look).normalize(); pos.addScaledVector(_v, 1.7); pos.y += 0.35; } return camF; },
-      captions: [[0.02, 0.12, 'Sunday cruise.'], [0.14, 0.29, '<b>MOGGLES:</b> one hand on the wheel…'], [0.3, 0.47, '<b>MOGGLES:</b> …one hand for the people.'], [0.52, 0.8, 'Hydraulics on.']],
+      captions: [[0.53, 0.7, 'Hydraulics on.']],
+      music: (p) => ({ cut: 20000, vol: 1, bass: p > 0.52 ? 8 : 4 }),
       panels: [['p-ride', 0.84, 2]],
       cues: [[0.1, 'engine'], [0.31, 'honk'], [0.53, 'hydraulic'], [0.6, 'hydraulic'], [0.67, 'hydraulic'], [0.71, 'cash'], [0.74, 'hydraulic']],
     };
@@ -818,7 +822,8 @@ export function buildWorld(A) {
         [0.75, [1.8, 1.8, 3.4], [0.25, 1.0, -0.2], 58],
         [1.0, [1.9, 1.85, 3.6], [0.25, 1.0, -0.2], 58],
       ]),
-      captions: [[0.02, 0.18, '3 AM. Chart check.'], [0.2, 0.44, '<b>MOGGLES:</b> no way. NO WAY.'], [0.44, 0.56, '+1,000,000%'], [0.58, 0.82, '<b>MOGGLES:</b> not selling. dancing.']],
+      captions: [[0.3, 0.46, '+1,000,000%']],
+      music: (p) => (p < 0.2 ? { cut: 800, vol: 0.5 } : { cut: Math.min(20000, 800 + 19000 * ((p - 0.2) / 0.26) ** 2), vol: 1 }),
       panels: [['p-chart', 0.84, 2]],
       cues: [[0.2, 'pump'], [0.28, 'pump'], [0.36, 'pump'], [0.44, 'cash'], [0.58, 'whoosh'], [0.68, 'cash'], [0.72, 'cheer']],
     };

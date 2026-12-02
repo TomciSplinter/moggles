@@ -17,7 +17,7 @@ const CONFIG = {
   name: 'MOGGLES',
   ticker: '$MOGGLES',
   ca: '', // paste the contract address here when it is live
-  links: [['X', '#'], ['Telegram', '#'], ['Chart', '#']],
+  links: [['X', '#']],
 };
 const MEMES = [
   'Sunday cruise. Hydraulics on.',
@@ -185,7 +185,7 @@ function soundUI() { $('#btn-sound').textContent = sound.ctx && !sound.muted ? '
 function soundOn() { sound.unlock(); sound.setMuted(false); sound.startMusic(0.4); soundUI(); }
 
 function startIntro() {
-  mode = 'intro'; it = 0; intro.reset(); U.uFade.value = 1; startedAt = T;
+  mode = 'intro'; it = 0; intro.reset(); sound.mood(null); U.uFade.value = 1; startedAt = T;
   renderPass.scene = intro.scene; setHUD(false); showPanels([]); subtitle('');
   $('#enter-wrap').hidden = true; $('#btn-skip-intro').hidden = false; $('#hint').hidden = true;
   baseFov = 40; resize();
@@ -421,6 +421,7 @@ function frame(now) {
     const f = stationPose(st, p, cpos, clook);
     cpos.x += Math.sin(T * 0.45) * 0.025; cpos.y += Math.sin(T * 0.63) * 0.018;
     camera.position.copy(cpos); camera.lookAt(clook); setFov(f);
+    if (st.music) sound.mood(st.music(p)); else sound.mood(null);
     if (st.fx) { const fx = st.fx(p); glitch = Math.max(glitch, fx.glitch || 0); fxNoise = fx.noise || 0; }
     // panels, captions, hint, progress
     const ids = []; for (const [id, a, b] of st.panels || []) if (p >= a && p < b) ids.push(id);
