@@ -216,14 +216,14 @@ export function buildIntro(A, brand, ticker) {
     if (typing > 0) {
       don.root.updateMatrixWorld(true);
       for (const [side, sx, ph] of [['Left', -1, 0], ['Right', 1, 1.7]]) {
-        const tap = Math.max(0, Math.sin(t * 13 + ph)) * 0.018 + Math.max(0, Math.sin(t * 7.3 + ph * 2.1)) * 0.008;
-        tgt.set(kb.position.x + sx * (0.085 + Math.sin(t * 2.1 + ph) * 0.02), kb.position.y + 0.035 + tap, kb.position.z + 0.02);
+        // hands rest on the keys: a fixed pose, no jitter
+        tgt.set(kb.position.x + sx * 0.09, kb.position.y + 0.04, kb.position.z + 0.02);
         don.bones[side + 'Arm'].getWorldPosition(sh);
         pole.set(sh.x + sx * 0.45, sh.y - 0.35, sh.z + 0.35);
         don.ik(side, tgt, pole, typing);
       }
       // glance over his right shoulder at the camera, with a slow sway (absolute, world-space yaw)
-      const sway = Math.sin(t * 0.7) * 0.06;
+      const sway = 0;
       for (const [b, a] of [[don.bones.Spine02, -0.3], [don.bones.neck, -0.25], [don.head, -0.55]]) {
         if (!b) continue;
         b.parent.getWorldQuaternion(hq1);

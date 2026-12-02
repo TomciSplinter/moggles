@@ -64,13 +64,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes chb{50%{opacity:0}}
 
 /* HUD */
-#hud{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(14px + var(--safe-t)) max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));pointer-events:none}
+#hud{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(18px + var(--safe-t)) max(9vw,env(safe-area-inset-right)) 0 max(9vw,env(safe-area-inset-left));pointer-events:none}
 #hud a,#hud button{pointer-events:auto}
 .brand{display:flex;flex-direction:column;text-decoration:none;color:#fff;line-height:1}
-.brand b{font:400 clamp(26px,3.4vw,38px)/1 Anton,Impact,sans-serif;letter-spacing:.02em;text-shadow:3px 0 var(--pink),-3px 0 var(--teal)}
-.ely{display:flex;align-items:center;gap:10px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.6)}
-.ely img{width:40px;height:40px;filter:drop-shadow(0 2px 0 rgba(0,0,0,.6))}
-.ely span{font:400 26px/1 Anton,Impact,sans-serif;letter-spacing:.22em}
+.brand b{font:400 clamp(18px,2vw,26px)/1 Anton,Impact,sans-serif;letter-spacing:.02em;text-shadow:3px 0 var(--pink),-3px 0 var(--teal)}
+.ely{display:flex;align-items:center;gap:8px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.6)}
+.ely img{width:28px;height:28px;filter:drop-shadow(0 2px 0 rgba(0,0,0,.6))}
+.ely span{font:400 18px/1 Anton,Impact,sans-serif;letter-spacing:.22em}
 .brand span{font:20px/1.1 VT323,monospace;color:var(--teal);letter-spacing:.1em;margin-top:2px}
 .cash{text-align:right}
 #money{font:400 clamp(26px,3.6vw,42px)/1 Anton,Impact,sans-serif;color:var(--cash);letter-spacing:.03em;-webkit-text-stroke:2px #031503;paint-order:stroke fill;text-shadow:0 3px 0 #031503}
@@ -165,7 +165,9 @@ button{font:inherit;color:inherit;cursor:pointer}
   #nav .th{display:none}
   #nav .nv-arrow{display:none}
   #osd{display:none}
-  .ely img{width:30px;height:30px}.ely span{font-size:19px}
+  .ely img{width:22px;height:22px}.ely span{font-size:14px}
+  #hud{padding-left:max(10vw,env(safe-area-inset-left));padding-right:max(10vw,env(safe-area-inset-right))}
+  .brand b{font-size:18px}
   #btn-sound,.inworld #btn-sound{bottom:auto;top:calc(12px + var(--safe-t));right:12px;font-size:14px;padding:8px 10px;min-height:36px}
   .inworld #btn-sound{top:calc(78px + var(--safe-t))}
   #enter-wrap .btn-main{font-size:30px;padding:14px 48px}
