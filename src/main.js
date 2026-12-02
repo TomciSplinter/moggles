@@ -17,7 +17,7 @@ const CONFIG = {
   name: 'MOGGLES',
   ticker: '$MOGGLES',
   ca: '', // paste the contract address here when it is live
-  links: [['X', 'https://x.com/mogglesio']],
+  links: [['X · @mogglesio', 'https://x.com/mogglesio']],
 };
 const MEMES = [
   'Sunday cruise. Hydraulics on.',
