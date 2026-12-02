@@ -17,7 +17,7 @@ const CONFIG = {
   name: 'MOGGLES',
   ticker: '$MOGGLES',
   ca: '', // paste the contract address here when it is live
-  links: [['X', '#']],
+  links: [['X', 'https://x.com/mogglesio']],
 };
 const MEMES = [
   'Sunday cruise. Hydraulics on.',
@@ -339,7 +339,7 @@ $('#lb-close').addEventListener('click', closeLB);
 $('#lb-prev').addEventListener('click', () => openLB(lbI - 1));
 $('#lb-next').addEventListener('click', () => openLB(lbI + 1));
 $('#lightbox').addEventListener('click', (e) => { if (e.target.id === 'lightbox') closeLB(); });
-$('#btn-copy').addEventListener('click', async () => {
+$('#btn-copy')?.addEventListener('click', async () => {
   if (!CONFIG.ca) { toast('CA drops soon'); return; }
   try { await navigator.clipboard.writeText(CONFIG.ca); toast('CA copied'); } catch (e) { toast('Copy blocked, select it by hand'); }
 });
